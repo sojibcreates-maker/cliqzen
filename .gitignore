@@ -1,0 +1,8 @@
+node_modules/
+dist/
+out/
+*.log
+preview/*.mp4
+resources/scrcpy/
+resources/tinyasr/
+.env

@@ -1,0 +1,520 @@
+{
+  "ok": true,
+  "steps": [],
+  "screens": {
+    "homeRecovery": "/tmp/cz/home-recovery.png",
+    "home": "/tmp/cz/home.png",
+    "recorder": "/tmp/cz/recorder.png",
+    "editor": "/tmp/cz/editor.png",
+    "exportDialog": "/tmp/cz/export.png",
+    "editorCaptions": "/tmp/cz/editor-captions.png",
+    "editorIntro": "/tmp/cz/editor-intro-brand.png",
+    "editorAudio": "/tmp/cz/editor-audio-overlay.png",
+    "editorBangla": "/tmp/cz/editor-bangla.png",
+    "settings": "/tmp/cz/settings.png",
+    "settingsDark": "/tmp/cz/settings-dark.png",
+    "homeDark": "/tmp/cz/home-dark.png",
+    "editorDark": "/tmp/cz/editor-dark.png",
+    "editor-transcript": "/tmp/cz/editor-transcript.png",
+    "editor-ai": "/tmp/cz/editor-ai.png",
+    "editor-redaction": "/tmp/cz/editor-redaction.png",
+    "guideHtml": "/tmp/cz/guide-html.png",
+    "editor-camera-layout": "/tmp/cz/editor-camera-layout.png",
+    "editor-chroma": "/tmp/cz/editor-chroma.png",
+    "editor-cursor-path": "/tmp/cz/editor-cursor-path.png",
+    "editor-kinetic": "/tmp/cz/editor-kinetic.png",
+    "editor-templates": "/tmp/cz/editor-templates.png",
+    "editor-effects": "/tmp/cz/editor-effects.png",
+    "export-presets": "/tmp/cz/export-presets.png",
+    "export-guide": "/tmp/cz/export-guide.png",
+    "settings-share": "/tmp/cz/settings-share.png",
+    "screenshot-tool": "/tmp/cz/screenshot-tool.png",
+    "regionPicker": "/tmp/cz/region-picker.png",
+    "recorder-takes": "/tmp/cz/recorder-takes.png",
+    "recorder-phone": "/tmp/cz/recorder-phone.png",
+    "editor-phone": "/tmp/cz/editor-phone.png",
+    "background-gallery": "/tmp/cz/background-gallery.png",
+    "editor-styles": "/tmp/cz/editor-styles.png",
+    "cursor-gallery": "/tmp/cz/cursor-gallery.png",
+    "tiktok-follow": "/tmp/cz/tiktok-follow.png",
+    "tiktok-blur": "/tmp/cz/tiktok-blur.png",
+    "tiktok-split": "/tmp/cz/tiktok-split.png",
+    "tiktok-wallpaper": "/tmp/cz/tiktok-wallpaper.png",
+    "editor-inspector": "/tmp/cz/editor-inspector.png",
+    "editor-1360x860": "/tmp/cz/editor-1360x860.png",
+    "editor-1280x720-150pct": "/tmp/cz/editor-1280x720-150pct.png",
+    "editor-1536x864-125pct": "/tmp/cz/editor-1536x864-125pct.png",
+    "timeline-context-menu": "/tmp/cz/timeline-context-menu.png",
+    "shortcuts-sheet": "/tmp/cz/shortcuts-sheet.png",
+    "home-filter": "/tmp/cz/home-filter.png",
+    "editor-after-bar-recording": "/tmp/cz/editor-after-bar-recording.png"
+  },
+  "finalizedFiles": [
+    "screen.webm",
+    "webcam.webm",
+    "mic.webm",
+    "system.webm"
+  ],
+  "project": {
+    "path": "/tmp/cz/rec/project.cliqzen",
+    "durationMs": 12000,
+    "videoSize": {
+      "width": 1920,
+      "height": 1080
+    }
+  },
+  "recovery": {
+    "detected": true,
+    "files": [
+      "mic.webm",
+      "screen.webm"
+    ],
+    "sizeMB": 0.07,
+    "durationMs": 3300,
+    "lockCleared": true
+  },
+  "sources": [],
+  "autoZooms": [
+    {
+      "start": 950,
+      "end": 3200,
+      "depth": 2.5,
+      "focus": {
+        "x": 0.28,
+        "y": 0.29
+      }
+    },
+    {
+      "start": 4150,
+      "end": 11100,
+      "depth": 1.5,
+      "focus": {
+        "x": 0.6366666666666667,
+        "y": 0.37333333333333335
+      }
+    }
+  ],
+  "zoomAtMid": {
+    "scale": 2.5,
+    "cx": 0.28,
+    "cy": 0.29,
+    "amount": 1
+  },
+  "f9_captions": {
+    "count": 5,
+    "first": [
+      "360-3200: Hello everyone, today we will record a new",
+      "3320-4240: screen video.",
+      "4800-8240: Amy Banglai Kathaboliamra ikti no"
+    ],
+    "words": 19,
+    "srt": "/tmp/cz/captions.srt",
+    "vtt": "/tmp/cz/captions.vtt"
+  },
+  "f10_silence_filler": {
+    "silentRanges": 0,
+    "removedMs": 0,
+    "before": 12000,
+    "after": 12000,
+    "fillersRemoved": 0
+  },
+  "f4_freeze": {
+    "segments": 3,
+    "outMs": 13500
+  },
+  "f3_overlays": {
+    "overlays": 2
+  },
+  "f17_brand_f18_music_f14_chapters_f1_camfx": {
+    "programMs": 17000,
+    "camFxReady": true,
+    "camFxError": null,
+    "chapters": "00:00 Intro\n00:06 Clicking the button\n00:10 Orange action",
+    "musicSec": 16.32
+  },
+  "f11_tts_without_key": {
+    "clearError": "Error invoking remote method 'tts:speak': Error: Add your Cartesia API key in Settings first."
+  },
+  "f19_youtube_status": {
+    "clientId": false,
+    "connected": false
+  },
+  "v13_f1_text_editing": {
+    "words": 19,
+    "cut": "we will record",
+    "beforeMs": 13500,
+    "afterMs": 12680,
+    "struck": true,
+    "undoRestores": true
+  },
+  "v13_f2_ai_coeditor": {
+    "local": {
+      "summary": "Shorten pauses longer than 0.6 s",
+      "removedMs": 1600
+    },
+    "ai": {
+      "beforeMs": 13500,
+      "afterMs": 10240,
+      "chapter": 7000,
+      "undone": true
+    }
+  },
+  "v13_f18_redaction": {
+    "found": [
+      "Emailbonna.rahman@example.com0:00",
+      "PhonePhone: +880 1712-3456780:00",
+      "Password••••••0:00"
+    ],
+    "blurs": 3,
+    "tracked": 3
+  },
+  "v13_f3_dubbing": {
+    "lines": 5,
+    "squeezed": 1,
+    "mutedOriginal": true,
+    "first": [
+      "360ms ×1.00: আমার প্রিয় দেশবাসী (1)",
+      "4820ms ×1.25: জিজ্ঞেস করো না দেশ কী দিতে পারে (2)"
+    ],
+    "captionsNow": [
+      "আমার প্রিয় দেশবাসী (1)",
+      "জিজ্ঞেস করো না দেশ কী দিতে পারে (2)"
+    ]
+  },
+  "v13_f4_guide": {
+    "html": {
+      "steps": 4,
+      "size": 1529406
+    },
+    "md": {
+      "steps": 4,
+      "size": 553
+    },
+    "pdf": {
+      "steps": 4,
+      "size": 572601
+    },
+    "mdImages": 4,
+    "screenshot": "/tmp/cz/guide-html.png"
+  },
+  "v13_f5_camera_layouts": {
+    "screenRectW": 400,
+    "canvasW": 689
+  },
+  "v13_f13_chroma": {
+    "greenAlpha": 0,
+    "skinAlpha": 255
+  },
+  "v13_f6_f7_f8_spotlight_tilt_cursor": {
+    "tiltChangedPixels": "3.4%",
+    "cursorPathEdited": true,
+    "pathOverlay": true
+  },
+  "v13_f12_fonts": {
+    "family": "Hind Siliguri",
+    "files": 2,
+    "loaded": true,
+    "installed": 1
+  },
+  "v13_f9_kinetic": {
+    "style": "tiktok",
+    "caption": "জিজ্ঞেস করো না দেশ কী দিতে পারে (2)"
+  },
+  "v13_f10_f11_templates_device_keys": {
+    "templates": 3,
+    "transitions": 1,
+    "segments": 4,
+    "combos": [
+      "Ctrl + S",
+      "hello",
+      "Enter",
+      "Ctrl + K"
+    ]
+  },
+  "v13_f10_drag_drop": {
+    "dropped": true,
+    "at": 9124,
+    "card": true
+  },
+  "compositorMsPerFrame1080": 8.2,
+  "exportMp4": {
+    "path": "/tmp/cz/export-1080p30.mp4",
+    "container": "mp4",
+    "videoCodec": "avc",
+    "audioCodec": "opus",
+    "frames": 510,
+    "ms": 57502.39999999991,
+    "frameSource": "webcodecs",
+    "size": 12152421
+  },
+  "exportShorts": {
+    "path": "/tmp/cz/export-shorts.mp4",
+    "container": "mp4",
+    "videoCodec": "avc",
+    "audioCodec": "opus",
+    "frames": 510,
+    "ms": 29083.30000000028,
+    "frameSource": "webcodecs",
+    "size": 2720699
+  },
+  "exportWebm": {
+    "path": "/tmp/cz/export-720p-webm.webm",
+    "container": "webm",
+    "videoCodec": "vp9",
+    "audioCodec": "opus",
+    "frames": 510,
+    "ms": 32330.700000000186,
+    "frameSource": "webcodecs",
+    "size": 2118331
+  },
+  "exportGif": {
+    "path": "/tmp/cz/export.gif",
+    "container": "gif",
+    "videoCodec": "gif",
+    "audioCodec": null,
+    "frames": 170,
+    "ms": 11584.100000000093,
+    "frameSource": "webcodecs",
+    "size": 3178944
+  },
+  "f16_teleprompter": "/tmp/cz/teleprompter.png",
+  "f15_draw_overlay": "/tmp/cz/draw-overlay.png",
+  "f7_displays": [
+    {
+      "id": "60",
+      "label": "Display 1 · 1920×1200 (primary)"
+    }
+  ],
+  "v13_f20_export_presets": {
+    "targetSwitchOn": true,
+    "target": 1258291,
+    "size": 1296658,
+    "under": false,
+    "passes": 2,
+    "bitrate": 361345
+  },
+  "v13_f19_share": {
+    "status": {
+      "accountId": "",
+      "baseUrl": "",
+      "tokenSet": false,
+      "deployed": false,
+      "shares": []
+    },
+    "setupError": "Enter your 32-character Cloudflare account ID (dashboard → Workers & Pages → right sidebar)."
+  },
+  "v13_f15_screenshot": {
+    "full": [
+      1920,
+      1200
+    ],
+    "annotatedPngBytes": 222707,
+    "regionPicked": {
+      "x": 120,
+      "y": 90,
+      "w": 420,
+      "h": 260
+    },
+    "scrolling": "Windows-only (synthetic wheel via user32); stitching is unit-tested"
+  },
+  "v13_f15_region_window_shot": "/tmp/cz/region-picker.png",
+  "v13_f17_window_mapping": {
+    "sample": null,
+    "note": "GetWindowRect/DwmGetWindowAttribute helper runs on Windows only"
+  },
+  "v13_f16_retakes": {
+    "takeMs": [
+      12000,
+      12000
+    ],
+    "files": [
+      "screen.webm",
+      "webcam.webm",
+      "mic.webm",
+      "system.webm"
+    ],
+    "stitchedMs": 24000,
+    "clicks": 8
+  },
+  "v13_f14_phone": {
+    "status": {
+      "scrcpy": true,
+      "adb": true,
+      "platformOk": false,
+      "error": "Phone recording needs Windows (bundled scrcpy.exe)."
+    },
+    "aspect": "9:16",
+    "device": "phone",
+    "media": "screen audio used as system"
+  },
+  "v14_tinyasr": {
+    "bn": "আমি বাংলায় কথা বলি আজ আমরা একটি নতুন ভিডিও তৈরি করব।",
+    "bnWords": 11,
+    "bnFirst": {
+      "start": 0,
+      "end": 120,
+      "text": "আমি"
+    },
+    "bnMs": 1265,
+    "bnAudioMs": 5856,
+    "en": "Hello everyone, today we will record a new screen video.",
+    "enMs": 239,
+    "autoLang": "en",
+    "autoDetected": {
+      "lang": "en",
+      "prob": 0.14100733399391174
+    },
+    "timestampsMonotonic": true
+  },
+  "v14_captions_tinyasr_project": {
+    "captions": 5,
+    "words": 19,
+    "first": "Hello everyone, today we will record a new",
+    "lang": "en"
+  },
+  "v14_backgrounds": {
+    "count": 49,
+    "flat": 0,
+    "animated": 6,
+    "animatedMoving": 5
+  },
+  "v14_styles": {
+    "styles": 12,
+    "variance": {
+      "modern-clean": 3498,
+      "glass": 3594,
+      "neon-dark": 5759,
+      "minimal-paper": 3815,
+      "bold-creator": 4039,
+      "soft-pastel": 3481,
+      "warm-studio": 3698,
+      "midnight-pro": 8923,
+      "retro-grain": 5564,
+      "fresh-mint": 3796,
+      "blueprint": 7655,
+      "cinema": 9587
+    },
+    "applied": "neon-dark"
+  },
+  "v14_cursors": {
+    "cursors": 37
+  },
+  "v14_effects": {
+    "effects": 39,
+    "visiblyChanged": 39
+  },
+  "v14_templates": {
+    "templates": 51,
+    "transitions": 15
+  },
+  "v14_tiktok_convert": {
+    "modes": {
+      "follow": 5131,
+      "blur": 3641,
+      "split": 5131,
+      "wallpaper": 4243
+    },
+    "export": {
+      "path": "/tmp/cz/export-tiktok-9x16.mp4",
+      "size": 2790450,
+      "codec": "avc"
+    },
+    "aspectAfterRevert": "16:9",
+    "sizes": {
+      "4:5": {
+        "width": 1080,
+        "height": 1350
+      },
+      "1:1": {
+        "width": 1080,
+        "height": 1080
+      }
+    },
+    "restoredFrom": "16:9"
+  },
+  "v14_inspector_layout": [
+    {
+      "w": 1600,
+      "h": 1000,
+      "inner": [
+        1600,
+        1000
+      ],
+      "inspectorRight": 1600,
+      "fits": true,
+      "railButtons": 9,
+      "clipped": 0,
+      "headOverflow": 0,
+      "toolbarOverflow": false
+    },
+    {
+      "w": 1360,
+      "h": 860,
+      "inner": [
+        1360,
+        860
+      ],
+      "inspectorRight": 1360,
+      "fits": true,
+      "railButtons": 9,
+      "clipped": 0,
+      "headOverflow": 0,
+      "toolbarOverflow": false
+    },
+    {
+      "w": 1280,
+      "h": 720,
+      "inner": [
+        1280,
+        720
+      ],
+      "inspectorRight": 1280,
+      "fits": true,
+      "railButtons": 9,
+      "clipped": 0,
+      "headOverflow": 0,
+      "toolbarOverflow": false
+    },
+    {
+      "w": 1536,
+      "h": 864,
+      "inner": [
+        1536,
+        864
+      ],
+      "inspectorRight": 1536,
+      "fits": true,
+      "railButtons": 9,
+      "clipped": 0,
+      "headOverflow": 0,
+      "toolbarOverflow": false
+    }
+  ],
+  "v14_timeline_tools": {
+    "markers": 2,
+    "mselShown": 2,
+    "zoomsLeft": 0,
+    "rippleRemovedMs": 1200,
+    "hiddenTemplates": 0,
+    "locked": true,
+    "menuShown": true,
+    "snap": true
+  },
+  "v14_home_filter": {
+    "durationChips": 5,
+    "filterButtons": 4
+  },
+  "v14_floating_bar": {
+    "idle": "/tmp/cz/floating-bar.png",
+    "recording": "/tmp/cz/floating-bar-recording.png",
+    "visible": true
+  },
+  "v14_bar_record_stop_opens_editor": {
+    "paused": "paused",
+    "newProject": true,
+    "screen": "/tmp/cz/save/Recording 2027-01-01 02-55-44/screen.mp4",
+    "mic": "/tmp/cz/save/Recording 2027-01-01 02-55-44/mic.webm",
+    "view": "editor",
+    "durationMs": 3998
+  }
+}

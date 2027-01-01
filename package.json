@@ -1,0 +1,99 @@
+{
+  "name": "cliqzen",
+  "productName": "Cliqzen",
+  "version": "1.4.0",
+  "description": "Cliqzen - screen recorder and auto-zoom demo video editor",
+  "author": "Bonna",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "out/main/main.js",
+  "type": "commonjs",
+  "scripts": {
+    "build:main": "node scripts/build-main.mjs",
+    "build:renderer": "vite build",
+    "build": "npm run build:main && npm run build:renderer",
+    "test": "vitest run",
+    "start": "electron .",
+    "dist:win": "npm run build && electron-builder --win --x64 && node scripts/package-win.mjs"
+  },
+  "devDependencies": {
+    "@mediapipe/tasks-vision": "^1.5.0",
+    "@sapphi-red/web-noise-suppressor": "^0.4.2",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
+    "gifenc": "^1.0.3",
+    "mediabunny": "^1.66.8",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "resedit": "^3.1.1",
+    "tesseract.js": "^7.0.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "uiohook-napi": "^1.5.5"
+  },
+  "build": {
+    "appId": "com.bonna.cliqzen",
+    "productName": "Cliqzen",
+    "copyright": "\u00a9 2026 Bonna",
+    "directories": {
+      "output": "dist",
+      "buildResources": "resources"
+    },
+    "files": [
+      "out/**/*",
+      "package.json",
+      "!node_modules/uiohook-napi/prebuilds/{darwin,linux}-*/**",
+      "!node_modules/uiohook-napi/prebuilds/win32-arm64/**",
+      "!node_modules/uiohook-napi/src/**",
+      "!node_modules/uiohook-napi/libuiohook/**"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/icon.png",
+        "to": "icon.png"
+      },
+      {
+        "from": "resources/icon.ico",
+        "to": "icon.ico"
+      },
+      {
+        "from": "resources/scrcpy",
+        "to": "scrcpy"
+      },
+      {
+        "from": "resources/tinyasr",
+        "to": "tinyasr"
+      }
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "node_modules/uiohook-napi/**",
+      "out/main/tinyasr-worker.js"
+    ],
+    "npmRebuild": false,
+    "nodeGypRebuild": false,
+    "afterPack": "scripts/after-pack.cjs",
+    "win": {
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "resources/icon.ico",
+      "signAndEditExecutable": false,
+      "executableName": "Cliqzen"
+    }
+  }
+}

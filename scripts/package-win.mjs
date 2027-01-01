@@ -1,0 +1,21 @@
+// Builds dist/Cliqzen-<v>-win-x64.zip (portable) and dist/Cliqzen-Setup-<v>.exe (NSIS via makensis) from dist/win-unpacked.
+import { execSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const v = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
+const dist = path.join(root, 'dist');
+const unpacked = path.join(dist, 'win-unpacked');
+const stage = path.join(dist, 'zip-stage', 'Cliqzen');
+fs.rmSync(path.join(dist, 'zip-stage'), { recursive: true, force: true });
+fs.mkdirSync(path.dirname(stage), { recursive: true });
+fs.cpSync(unpacked, stage, { recursive: true });
+const zip = path.join(dist, `Cliqzen-${v}-win-x64.zip`);
+fs.rmSync(zip, { force: true });
+execSync(`cd "${path.dirname(stage)}" && zip -qr -9 "${zip}" Cliqzen`, { stdio: 'inherit' });
+fs.rmSync(path.join(dist, 'zip-stage'), { recursive: true, force: true });
+console.log('zip:', zip, fs.statSync(zip).size);
+if (process.argv.includes('--no-nsis')) process.exit(0);
+const nsi = path.join(root, 'resources', 'installer.nsi');
+execSync(`makensis -V2 -DVERSION=${v} -DSRCDIR="${unpacked}" -DOUTFILE="${path.join(dist, `Cliqzen-Setup-${v}.exe`)}" "${nsi}"`, { stdio: 'inherit', cwd: path.join(root, 'resources') });
+console.log('setup:', fs.statSync(path.join(dist, `Cliqzen-Setup-${v}.exe`)).size);

@@ -1,0 +1,158 @@
+{
+  "ok": true,
+  "steps": [],
+  "screens": {
+    "homeRecovery": "preview/home-recovery.png",
+    "home": "preview/home.png",
+    "recorder": "preview/recorder.png",
+    "editor": "preview/editor.png",
+    "exportDialog": "preview/export.png",
+    "editorCaptions": "preview/editor-captions.png",
+    "editorIntro": "preview/editor-intro-brand.png",
+    "editorAudio": "preview/editor-audio-overlay.png",
+    "editorBangla": "preview/editor-bangla.png",
+    "settings": "preview/settings.png",
+    "settingsDark": "preview/settings-dark.png",
+    "homeDark": "preview/home-dark.png",
+    "editorDark": "preview/editor-dark.png"
+  },
+  "finalizedFiles": [
+    "screen.webm",
+    "webcam.webm",
+    "mic.webm",
+    "system.webm"
+  ],
+  "project": {
+    "path": "/tmp/cz/rec/project.cliqzen",
+    "durationMs": 12000,
+    "videoSize": {
+      "width": 1920,
+      "height": 1080
+    }
+  },
+  "recovery": {
+    "detected": true,
+    "files": [
+      "mic.webm",
+      "screen.webm"
+    ],
+    "sizeMB": 0.06,
+    "durationMs": 3300,
+    "lockCleared": true
+  },
+  "sources": [],
+  "autoZooms": [
+    {
+      "start": 950,
+      "end": 3200,
+      "depth": 2.5,
+      "focus": {
+        "x": 0.28,
+        "y": 0.29
+      }
+    },
+    {
+      "start": 4150,
+      "end": 11100,
+      "depth": 1.5,
+      "focus": {
+        "x": 0.6366666666666667,
+        "y": 0.37333333333333335
+      }
+    }
+  ],
+  "zoomAtMid": {
+    "scale": 2.5,
+    "cx": 0.28,
+    "cy": 0.29,
+    "amount": 1
+  },
+  "f9_captions": {
+    "count": 4,
+    "first": [
+      "360-3590: And so, my fellow Americans,",
+      "3590-7010: ask not what your country can do",
+      "7010-10270: for you, ask what you can do for your"
+    ],
+    "words": 22,
+    "srt": "/tmp/cz/captions.srt",
+    "vtt": "/tmp/cz/captions.vtt"
+  },
+  "f10_silence_filler": {
+    "silentRanges": 5,
+    "removedMs": 3080,
+    "before": 12000,
+    "after": 8940,
+    "fillersRemoved": 0
+  },
+  "f4_freeze": {
+    "segments": 3,
+    "outMs": 13500
+  },
+  "f3_overlays": {
+    "overlays": 2
+  },
+  "f17_brand_f18_music_f14_chapters_f1_camfx": {
+    "programMs": 17000,
+    "camFxReady": true,
+    "camFxError": null,
+    "chapters": "00:00 Intro\n00:06 Clicking the button\n00:10 Orange action",
+    "musicSec": 16.32
+  },
+  "f11_tts_without_key": {
+    "clearError": "Error invoking remote method 'tts:speak': Error: Add your Cartesia API key in Settings first."
+  },
+  "f19_youtube_status": {
+    "clientId": false,
+    "connected": false
+  },
+  "compositorMsPerFrame1080": 8.86,
+  "exportMp4": {
+    "path": "/tmp/cz/export-1080p30.mp4",
+    "container": "mp4",
+    "videoCodec": "avc",
+    "audioCodec": "opus",
+    "frames": 510,
+    "ms": 29787.200000000186,
+    "frameSource": "webcodecs",
+    "size": 6906035
+  },
+  "exportShorts": {
+    "path": "/tmp/cz/export-shorts.mp4",
+    "container": "mp4",
+    "videoCodec": "avc",
+    "audioCodec": "opus",
+    "frames": 510,
+    "ms": 21052.600000000093,
+    "frameSource": "webcodecs",
+    "size": 2501643
+  },
+  "exportWebm": {
+    "path": "/tmp/cz/export-720p-webm.webm",
+    "container": "webm",
+    "videoCodec": "vp9",
+    "audioCodec": "opus",
+    "frames": 510,
+    "ms": 15901.600000000093,
+    "frameSource": "webcodecs",
+    "size": 1179836
+  },
+  "exportGif": {
+    "path": "/tmp/cz/export.gif",
+    "container": "gif",
+    "videoCodec": "gif",
+    "audioCodec": null,
+    "frames": 170,
+    "ms": 7445,
+    "frameSource": "webcodecs",
+    "size": 2720878
+  },
+  "f16_teleprompter": "/tmp/cz/teleprompter.png",
+  "f15_draw_overlay": "/tmp/cz/draw-overlay.png",
+  "f7_displays": [
+    {
+      "id": "60",
+      "label": "Display 1 \u00b7 1920\u00d71200 (primary)"
+    }
+  ]
+}
