@@ -1,0 +1,87 @@
+name: Release
+
+# Build the Windows installer + portable zip and publish a GitHub Release.
+# Run manually (Actions → Release → Run workflow) or push a v<version> tag.
+# The version comes from package.json; the tag is v<version>.
+on:
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: Release notes (optional)
+        required: false
+        type: string
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Read version
+        id: ver
+        run: |
+          V=$(node -p "require('./package.json').version")
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.ref_type }}" = "tag" ] && [ "${{ github.ref_name }}" != "v$V" ]; then
+            echo "Tag ${{ github.ref_name }} does not match package.json version $V" >&2
+            exit 1
+          fi
+
+      - name: Install build tools (NSIS, mingw, Rust targets)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq nsis gcc-mingw-w64-x86-64 zip unzip
+          rustup target add wasm32-unknown-unknown x86_64-pc-windows-gnu
+
+      - name: Fetch bundled binaries (scrcpy, tinyasr)
+        run: bash scripts/fetch-resources.sh
+
+      - name: Install, test, build
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+          npm run build
+
+      - name: Package Windows app
+        run: |
+          npx electron-builder --win --x64
+          node scripts/package-win.mjs
+          ls -lh dist/Cliqzen-Setup-*.exe dist/Cliqzen-*-win-x64.zip
+          test -f "dist/Cliqzen-Setup-${{ steps.ver.outputs.version }}.exe"
+          test -f "dist/Cliqzen-${{ steps.ver.outputs.version }}-win-x64.zip"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          V="${{ steps.ver.outputs.version }}"
+          if [ -z "$NOTES" ]; then
+            NOTES="Cliqzen $V — Windows screen recorder & auto-zoom video editor.
+
+          Download **Cliqzen-Setup-$V.exe** (installer) or the portable zip.
+          Windows SmartScreen may warn because the app is not code-signed yet: **More info → Run anyway**.
+          From this version on, Cliqzen updates itself in-app (Settings → About → Check for updates)."
+          fi
+          if gh release view "v$V" >/dev/null 2>&1; then
+            gh release upload "v$V" "dist/Cliqzen-Setup-$V.exe" "dist/Cliqzen-$V-win-x64.zip" --clobber
+          else
+            gh release create "v$V" "dist/Cliqzen-Setup-$V.exe" "dist/Cliqzen-$V-win-x64.zip" \
+              --target "$GITHUB_SHA" --title "Cliqzen $V" --notes "$NOTES"
+          fi
+          gh release view "v$V" --json url,assets --jq '{url, assets: [.assets[] | {name, size, digest}]}'
