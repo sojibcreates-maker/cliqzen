@@ -75,7 +75,7 @@ Perfect for: YouTubers, SaaS founders, teachers, course creators, developers, su
 
 ## Download & install
 
-1. Go to **[Releases](https://github.com/sojibcreates-maker/cliqzen/releases/latest)** and download `Cliqzen-Setup-1.4.0.exe` (installer) or `Cliqzen-1.4.0-win-x64.zip` (portable).
+1. Go to **[Releases](https://github.com/sojibcreates-maker/cliqzen/releases/latest)** and download the latest `Cliqzen-Setup-<version>.exe` (installer) or `Cliqzen-<version>-win-x64.zip` (portable).
 2. Windows SmartScreen may warn because the app is not code-signed yet: click **More info → Run anyway**.
 3. Requirements: Windows 10 or 11, 64-bit.
 
@@ -112,6 +112,14 @@ node scripts/package-win.mjs
 Large binaries are not committed: put the scrcpy Windows release in `resources/scrcpy/` and the tinyasr library + Bangla model in `resources/tinyasr/` (see [NOTES.md](NOTES.md)).
 
 Tech: Electron, React, TypeScript, Vite, FFmpeg.
+
+## Updates
+
+Cliqzen checks GitHub Releases for a newer version when it opens (Settings → About → **Check for updates**). Pressing **Update** downloads the new installer inside the app, verifies it, installs silently and reopens Cliqzen — your settings and projects stay untouched. Turn the launch check off in Settings → About.
+
+## License
+
+Cliqzen is open source under the [MIT License](LICENSE). The Cliqzen name and logo/icon are not part of that license — forks must use their own name and icon.
 
 ## Third-party
 tinyasr (Apache-2.0; models trained on YODAS, CC BY 3.0), scrcpy (Apache-2.0), tesseract.js (Apache-2.0), Electron (MIT), Lucide-style icons (ISC), Inter / Noto Sans Bengali / JetBrains Mono (OFL).

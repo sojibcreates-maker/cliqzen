@@ -25,7 +25,7 @@ VIProductVersion "${VERSION}.0"
 VIAddVersionKey "ProductName" "Cliqzen"
 VIAddVersionKey "FileDescription" "Cliqzen Setup"
 VIAddVersionKey "CompanyName" "Bonna"
-VIAddVersionKey "LegalCopyright" "(c) 2026 Bonna"
+VIAddVersionKey "LegalCopyright" "(c) 2026-2027 Bonna"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "ProductVersion" "${VERSION}"
 
@@ -36,12 +36,19 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 !define MUI_FINISHPAGE_RUN_TEXT "Launch Cliqzen"
 
 !insertmacro MUI_PAGE_WELCOME
+!insertmacro MUI_PAGE_LICENSE "LICENSE.txt"
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
+
+Function .onInstSuccess
+  ; in-built update runs the installer silently (/S): reopen Cliqzen when done
+  IfSilent 0 +2
+    Exec '"$INSTDIR\Cliqzen.exe"'
+FunctionEnd
 
 Function .onInit
   ; close a running copy so files can be replaced

@@ -28,6 +28,8 @@ export interface Settings {
   /** v1.4: show the floating recorder bar when the app opens; caption engine. */
   floatingBar: boolean;
   asrEngine: 'tinyasr' | 'whisper';
+  /** v1.5: check GitHub Releases for a newer Cliqzen on launch. */
+  autoUpdate: boolean;
 }
 
 const file = () => path.join(app.getPath('userData'), 'settings.json');
@@ -54,6 +56,7 @@ export function defaults(): Settings {
     uiVersion: 2,
     floatingBar: true,
     asrEngine: 'tinyasr',
+    autoUpdate: true,
   };
 }
 

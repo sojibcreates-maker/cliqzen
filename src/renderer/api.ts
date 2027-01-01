@@ -20,6 +20,7 @@ export interface AppSettings {
   drawHotkey: string;
   floatingBar: boolean;
   asrEngine: 'tinyasr' | 'whisper';
+  autoUpdate: boolean;
 }
 
 /** Subscribe to long-task progress events from the main process. */

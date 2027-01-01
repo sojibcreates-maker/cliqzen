@@ -48,6 +48,8 @@ export function App() {
   const clipRef = useRef(clip); clipRef.current = clip;
   const [clipBusy, setClipBusy] = useState(false);
   const [shotReq, setShotReq] = useState(0);
+  const [updateInfo, setUpdateInfo] = useState<any>(null);
+  const [updateBusy, setUpdateBusy] = useState('');
   const [recTab, setRecTab] = useState<'screen' | 'window' | 'phone' | undefined>(undefined);
   const refreshRecent = useCallback(() => { api.recent().then(setRecent).catch(() => {}); }, []);
   useEffect(() => { refreshRecent(); }, [view, project?.path, refreshRecent]);
@@ -56,6 +58,8 @@ export function App() {
   const showToast = useCallback((msg: string) => { setToast(msg); setTimeout(() => setToast(null), 3500); }, []);
 
   useEffect(() => { api.getSettings().then(setSettings); }, []);
+  // v1.5 in-built updater: main checks GitHub Releases after launch and tells us if newer.
+  useEffect(() => api.on('update:available', (info: any) => setUpdateInfo(info)), []);
   useEffect(() => {
     document.body.classList.toggle('dark', settings?.theme === 'dark');
     document.documentElement.lang = lang;
@@ -351,6 +355,17 @@ export function App() {
           </main>
         </div>
         {toast && <div className="toast" role="status"><span className="ti"><Icon n="sparkles" s={14} /></span>{toast}</div>}
+        {updateInfo && (
+          <div className="update-banner" role="status">
+            <span className="ti"><Icon n="sparkles" s={14} /></span>
+            <span className="grow">{lang === 'bn' ? `Cliqzen ${updateInfo.latest} এসেছে` : `Cliqzen ${updateInfo.latest} is available`}{updateBusy ? ` — ${updateBusy}` : ''}</span>
+            <button className="btn small primary" disabled={!!updateBusy} onClick={async () => {
+              setUpdateBusy(lang === 'bn' ? 'ডাউনলোড হচ্ছে…' : 'Downloading…');
+              try { await api.installUpdate(); } catch (e: any) { setUpdateBusy(''); showToast(e?.message || String(e)); }
+            }}>{lang === 'bn' ? 'আপডেট করুন' : 'Update now'}</button>
+            <button className="btn small ghost" disabled={!!updateBusy} onClick={() => setUpdateInfo(null)}>{lang === 'bn' ? 'পরে' : 'Later'}</button>
+          </div>
+        )}
       </div>
     </LangContext.Provider>
   );

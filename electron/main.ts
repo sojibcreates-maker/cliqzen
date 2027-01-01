@@ -17,6 +17,7 @@ import { setupShare, shareStatus, shareVideo, shareStats, pingShare } from './cl
 import { searchFonts, downloadFont, installedFonts } from './fonts';
 import { tinyStatus, tinyTranscribe, setTinyRes, tinyShutdown } from './tinyasr';
 import { captureDisplay, captureWindow, pickRegion, cropDip, scrollingCapture, regionWin } from './screenshot';
+import { checkForUpdate, downloadAndInstall, openReleasePage } from './update';
 
 const isDev = !!process.env.CLIQZEN_DEV;
 const SELFTEST = process.env.CLIQZEN_SELFTEST || '';
@@ -292,6 +293,13 @@ function setupIpc() {
     return publicSettings();
   });
   ipcMain.handle('hotkeys:apply', () => registerHotkeys());
+  ipcMain.handle('update:check', () => checkForUpdate());
+  ipcMain.handle('update:install', async (e) => {
+    const r = await downloadAndInstall(progressTo(e, 'update'));
+    setTimeout(() => app.quit(), 600); // installer replaces files, then relaunches Cliqzen
+    return r;
+  });
+  ipcMain.handle('update:openRelease', () => openReleasePage());
   ipcMain.handle('secrets:set', (_e, name: string, value: string) => { setSecret(name, value); return publicSettings(); });
   ipcMain.handle('displays:list', () => screen.getAllDisplays().map((d, i) => ({ id: String(d.id), label: `Display ${i + 1} · ${d.size.width}×${d.size.height}${d.id === screen.getPrimaryDisplay().id ? ' (primary)' : ''}` })));
   ipcMain.handle('windows:list', async () => (await desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: 0, height: 0 } })).map((w) => ({ id: w.id, name: w.name })));
@@ -668,6 +676,14 @@ app.whenReady().then(() => {
   createMainWindow();
   setTinyRes(RES);
   if (!SELFTEST) { createTray(); registerHotkeys(); if (getSettings().floatingBar !== false) createBar(true); }
+  // v1.5 in-built updater: quiet check shortly after launch; renderer shows a banner only if newer.
+  if (!SELFTEST && getSettings().autoUpdate !== false) {
+    setTimeout(() => {
+      checkForUpdate()
+        .then((info) => { if (info.updateAvailable) mainWin?.webContents.send('update:available', info); })
+        .catch(() => { /* offline etc: stay quiet, manual check in Settings reports errors */ });
+    }, 8000);
+  }
 });
 
 app.on('will-quit', () => { globalShortcut.unregisterAll(); tinyShutdown(); });

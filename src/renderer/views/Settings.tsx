@@ -147,6 +147,7 @@ export function SettingsView({ settings, update, onSettings, version }: { settin
           <img src="./logo.png" alt="" style={{ width: 44, height: 44, borderRadius: 12 }} />
           <div className="grow"><h3 style={{ fontSize: 15 }}>Cliqzen {version || ''}</h3><div className="muted" style={{ fontSize: 12.5 }}>{t('about')} — made for Bonna. Screen recorder & auto-zoom demo editor.</div></div>
         </div>
+        <UpdateSettings settings={settings} update={update} version={version} />
         <div className="muted attrib" style={{ fontSize: 11.5, lineHeight: 1.6, marginTop: 10 }}>
           Open-source parts: <b>tinyasr</b> (github.com/dkaraush/tinyasr, Apache-2.0) — on-device speech recognition; its models were trained primarily on <b>YODAS v3</b> (ESPnet, CC BY 3.0, huggingface.co/datasets/espnet/yodas3 — per-source attribution on the dataset card); voice activity detection <b>Silero VAD</b> (MIT).
           whisper.cpp (MIT), scrcpy (Apache-2.0), tesseract.js (Apache-2.0), MediaPipe (Apache-2.0), RNNoise (BSD), mediabunny (MPL-2.0), Inter / Noto Sans Bengali / JetBrains Mono (OFL). Backgrounds, cursors, effects and templates are original Cliqzen art drawn in code.
@@ -190,6 +191,41 @@ function ShareSettings({ settings, update, onSettings }: { settings: AppSettings
           </div>
         ))}
       </div>}
+    </div>
+  );
+}
+
+/** v1.5 in-built updater controls (Settings → About). */
+function UpdateSettings({ settings, update, version }: { settings: AppSettings; update: (p: Partial<AppSettings>) => Promise<void>; version?: string }) {
+  const L = useL();
+  const [msg, setMsg] = useState('');
+  const [info, setInfo] = useState<any>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => onTask('update', (label, pct) => setMsg(`${label} ${pct}%`)), []);
+  const check = async () => {
+    setBusy(true); setMsg(L('Checking…', 'দেখা হচ্ছে…'));
+    try {
+      const r: any = await api.checkUpdate();
+      setInfo(r);
+      setMsg(r.updateAvailable ? L(`Cliqzen ${r.latest} is available`, `Cliqzen ${r.latest} এসেছে`) : L(`You are on the latest version (${r.current})`, `আপনি সর্বশেষ ভার্সনেই আছেন (${r.current})`));
+    } catch (e: any) { setMsg('⚠ ' + (e?.message || e)); }
+    setBusy(false);
+  };
+  const install = async () => {
+    setBusy(true);
+    try { await api.installUpdate(); setMsg(L('Installer started — Cliqzen will close and reopen updated.', 'ইনস্টলার শুরু হয়েছে — Cliqzen বন্ধ হয়ে আপডেট হয়ে আবার খুলবে।')); }
+    catch (e: any) { setMsg('⚠ ' + (e?.message || e)); setBusy(false); }
+  };
+  return (
+    <div style={{ marginTop: 12 }}>
+      <div className="toggle"><span>{L('Check for updates when Cliqzen opens', 'Cliqzen খুললে আপডেট আছে কিনা দেখুন')}<div className="muted" style={{ fontSize: 11.5 }}>{L('Checks GitHub Releases only. Nothing downloads until you press Update.', 'শুধু GitHub Releases দেখে। Update না চাপলে কিছু ডাউনলোড হয় না।')}</div></span><Switch on={settings.autoUpdate !== false} onChange={(v) => update({ autoUpdate: v })} /></div>
+      <div className="row" style={{ gap: 8, marginTop: 8 }}>
+        <button className="btn small" disabled={busy} onClick={check}><Icon n="refresh" s={14} />{L('Check for updates', 'আপডেট দেখুন')}</button>
+        {info?.updateAvailable && <button className="btn small primary" disabled={busy} onClick={install}><Icon n="sparkles" s={14} />{L(`Update to ${info.latest}`, `${info.latest}-এ আপডেট করুন`)}</button>}
+        {info?.updateAvailable && <button className="btn small ghost" onClick={() => api.openReleasePage()}>{L('Release notes', 'রিলিজ নোট')}</button>}
+        {msg && <span className="muted" style={{ fontSize: 12 }}>{msg}</span>}
+      </div>
+      <div className="muted" style={{ fontSize: 11.5, marginTop: 6 }}>{L(`Installed version ${version || ''} · MIT License`, `ইনস্টল করা ভার্সন ${version || ''} · MIT লাইসেন্স`)}</div>
     </div>
   );
 }

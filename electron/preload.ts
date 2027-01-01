@@ -4,7 +4,7 @@ const invoke = (ch: string, ...a: unknown[]) => ipcRenderer.invoke(ch, ...a);
 const on = (ch: string, cb: (...a: any[]) => void) => {
   const h = (_e: unknown, ...a: any[]) => cb(...a);
   ipcRenderer.on(ch, h);
-  return () => ipcRenderer.removeListener(ch, h);
+  return () => { ipcRenderer.removeListener(ch, h); };
 };
 
 const api = {
@@ -12,6 +12,9 @@ const api = {
   getSettings: () => invoke('settings:get'),
   setSettings: (p: unknown) => invoke('settings:set', p),
   applyHotkeys: () => invoke('hotkeys:apply'),
+  checkUpdate: () => invoke('update:check'),
+  installUpdate: () => invoke('update:install'),
+  openReleasePage: () => invoke('update:openRelease'),
   listSources: () => invoke('sources:list'),
   mediaAccess: () => invoke('media:access'),
   selectCapture: (sel: unknown) => invoke('capture:select', sel),

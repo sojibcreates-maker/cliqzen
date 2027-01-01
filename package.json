@@ -1,11 +1,10 @@
 {
   "name": "cliqzen",
   "productName": "Cliqzen",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Cliqzen - screen recorder and auto-zoom demo video editor",
   "author": "Bonna",
-  "license": "UNLICENSED",
-  "private": true,
+  "license": "MIT",
   "main": "out/main/main.js",
   "type": "commonjs",
   "scripts": {
@@ -43,7 +42,7 @@
   "build": {
     "appId": "com.bonna.cliqzen",
     "productName": "Cliqzen",
-    "copyright": "\u00a9 2026 Bonna",
+    "copyright": "\u00a9 2026-2027 Bonna",
     "directories": {
       "output": "dist",
       "buildResources": "resources"

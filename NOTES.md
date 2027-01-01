@@ -1,7 +1,11 @@
-# Cliqzen 1.4.0 — engineering notes
+# Cliqzen 1.5.0 — engineering notes
 
 Windows 10/11 x64 screen recorder + auto-zoom demo editor. Written from scratch (Recordly was only read for
 product ideas; no code, assets, cursors, wallpapers or text copied). Owner: Bonna. UI English with a বাংলা toggle.
+
+## v1.5.0 (2027-01-01) — in-built updater + MIT license
+- Updater: `src/core/update.ts` (pure: version compare, GitHub latest-release parsing, installer-asset pick — only `Cliqzen-Setup-<version>.exe` from this repo's Releases) + `electron/update.ts` (api.github.com latest release → download to temp → size + SHA-256 digest check when GitHub reports one → spawn installer `/S` → app quits; NSIS `.onInstSuccess` relaunches Cliqzen after a silent install). Launch check after 8 s when `settings.autoUpdate` (default on); banner in App, manual check/update/release-notes in Settings → About. Nothing downloads without pressing Update. Portable-zip users get the installer, which installs per-user and keeps userData/projects.
+- License: MIT (`LICENSE`, name/logo excluded), package.json `license: MIT`, installer shows the license page. `.gitignore` restored to the source tree.
 
 ## UI: "Warm Studio" (v1.2.0, 2026-12-31)
 Bonna picked design B from `../ui-demo/B` (mockups + HTML/CSS). Implemented in the real app:

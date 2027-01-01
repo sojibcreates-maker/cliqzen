@@ -798,3 +798,7 @@ body.dark .fbar { background: rgba(38,33,28,.97); border-color: #463d33; color: 
 .regrec-box { position: absolute; border: 2px solid #ffc93d; background: rgba(255,255,255,.06); box-shadow: 0 0 0 9999px rgba(10,8,30,.35); }
 .regrec-box span { position: absolute; right: 0; bottom: -24px; font: 600 11px var(--mono); color: #fff; background: #1c1a3d; padding: 2px 6px; border-radius: 5px; }
 @media (max-height: 800px) { .irail { gap: 0; padding: 4px 5px; } .irail button { min-height: 39px; padding: 4px 2px 3px; gap: 1px; font-size: 9.5px; } }
+
+.update-banner { position: fixed; bottom: 24px; right: 24px; background: var(--card, #fff); color: var(--tx); border: 1px solid var(--line, #e8dfd2); padding: 12px 14px; border-radius: 16px; z-index: 61; box-shadow: 0 16px 40px rgba(30,20,60,.22); display: flex; align-items: center; gap: 10px; font-weight: 600; max-width: min(440px, 90vw); animation: toastIn .18s ease-out; }
+.update-banner .ti { width: 26px; height: 26px; border-radius: 8px; background: var(--accg); color: #3a2000; display: grid; place-items: center; flex: none; }
+.update-banner .grow { flex: 1; }
