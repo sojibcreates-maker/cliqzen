@@ -43,7 +43,14 @@ if [ ! -f resources/tinyasr/tinyasr.wasm ] || [ ! -f resources/tinyasr/tinyasr-c
   fi
   git -C .cache-resources/tinyasr fetch --depth 1 origin "$TINYASR_COMMIT"
   git -C .cache-resources/tinyasr checkout -q "$TINYASR_COMMIT"
-  export CARGO_PROFILE_RELEASE_TRIM_PATHS=all
+  # trim-paths needs Cargo 1.101+; older Cargo (e.g. the GitHub runner's
+  # preinstalled Rust) rejects it and exits 101 before building anything.
+  CARGO_VER="$(cargo --version | awk '{print $2}')"
+  if [ "$(printf '%s\n%s\n' "1.101.0" "$CARGO_VER" | sort -V | head -n 1)" = "1.101.0" ]; then
+    export CARGO_PROFILE_RELEASE_TRIM_PATHS=all
+  else
+    echo "cargo $CARGO_VER < 1.101: building tinyasr without trim-paths"
+  fi
   (
     cd .cache-resources/tinyasr/web/wasm
     RUSTFLAGS="-C target-feature=+simd128" cargo build --release --target wasm32-unknown-unknown
