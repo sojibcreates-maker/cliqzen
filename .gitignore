@@ -6,3 +6,4 @@ preview/*.mp4
 resources/scrcpy/
 resources/tinyasr/
 .env
+.cache-resources/
