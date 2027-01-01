@@ -5,7 +5,7 @@ import { silenceRanges } from '../../core/audioAnalysis';
 import { removeSrcRanges, srcToOut } from '../../core/timeline';
 import { introMs } from '../../core/program';
 import { newId } from '../../core/zoom';
-import { chaptersText } from '../../core/chapters';
+import { chapterTimestamp, chaptersText, parseAiChapterResponse, type ChapterSuggestion } from '../../core/chapters';
 import { gapsFromWords } from '../../core/tinyasr';
 import { api, joinPath, onTask } from '../api';
 import { writeWav16k, speechEnvelope, AudioSource } from '../export/audio';
@@ -122,4 +122,34 @@ export async function aiDescription(edit: EditState, projectName: string) {
   const m = content.match(/\{[\s\S]*\}/);
   if (!m) throw new Error('AI reply was not JSON');
   return JSON.parse(m[0]) as { title: string; description: string; tags: string[]; chapters?: Array<{ time: string; title: string }> };
+}
+
+/**
+ * AI title/summary/chapters/tags from the caption transcript. Chapter times in
+ * the reply are source seconds (the transcript carries source timestamps), so
+ * the parsed chapters are source ms like edit.chapters. Throws on a reply with
+ * no usable title or chapters so the caller can fall back to local generation.
+ */
+export async function aiChaptersTitle(edit: EditState, projectName: string, durationMs: number): Promise<ChapterSuggestion> {
+  const lines = (edit.captions ?? []).filter((c) => c.text.trim())
+    .map((c) => `[${chapterTimestamp(c.start)}] ${c.text.trim()}`);
+  // Keep the whole span for long videos: sample lines evenly past the budget.
+  const budget = 12000;
+  let transcript = lines.join('\n');
+  if (transcript.length > budget && lines.length > 1) {
+    const keep = Math.max(2, Math.floor(lines.length * budget / transcript.length));
+    const picked: string[] = [];
+    for (let i = 0; i < keep; i++) picked.push(lines[Math.round(i * (lines.length - 1) / (keep - 1))]);
+    transcript = [...new Set(picked)].join('\n').slice(0, budget);
+  }
+  const content = await api.aiChat({
+    messages: [
+      { role: 'system', content: 'You write YouTube metadata for screen-recorded demo videos. Reply with JSON only: {"title": string (<=70 chars), "summary": string (2-3 sentences), "chapters": [{"at": number (seconds from the start, using the transcript timestamps), "title": string (<=48 chars)}], "tags": string[] (<=12, no #)}. The first chapter is at 0, chapters are at least 10 seconds apart, at most 20 chapters, and they cover the whole video. Keep the language of the transcript (Bangla stays Bangla).' },
+      { role: 'user', content: `Project: ${projectName}\nDuration: ${Math.round(durationMs / 1000)} seconds\nTranscript (source timestamps):\n${transcript || '(no captions)'}` },
+    ],
+    temperature: 0.5,
+  });
+  const parsed = parseAiChapterResponse(content, durationMs);
+  if (!parsed || (!parsed.title && !parsed.chapters.length)) throw new Error('AI reply had no usable title or chapters');
+  return parsed;
 }

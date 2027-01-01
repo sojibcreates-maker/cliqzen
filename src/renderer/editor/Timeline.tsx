@@ -235,7 +235,7 @@ function TimelineImpl({ edit, durationMs, sel, onSelect, onSeek, onChange, playh
     onSelect({ type: 'segment', id });
     drag(e, (d) => {
       const src = edge === 'start' ? s.srcStart + d * s.speed : s.srcEnd + d * s.speed;
-      onChange({ ...edit, segments: resizeSegment(edit.segments, id, edge, Math.round(src), durationMs) }, `seg-${id}`);
+      onChange({ ...edit, segments: resizeSegment(edit.segments, id, edge, Math.round(src), s.clip ? (edit.clips?.find((c) => c.id === s.clip)?.durationMs ?? durationMs) : durationMs) }, `seg-${id}`);
     }, 'seg');
   };
 
@@ -255,6 +255,7 @@ function TimelineImpl({ edit, durationMs, sel, onSelect, onSeek, onChange, playh
       <div className="tlbar">
         <span className="t">{t('timeline')}</span>
         <span className="chip">{edit.zooms.length} {t('zoomsCount')} · {capsN} {t('captionsCount')}</span>
+        {!!edit.mistakes?.length && <span className="chip" style={{ color: '#e5484d' }}>✕ {edit.mistakes.length} {L('mistakes', 'ভুল')}</span>}
         <div className="grow" />
         {zoomSel && <span className="chip ind"><Icon n="zoom" s={12} />{t('selectedZoom')} · {fmtTime(zoomSel.start, true)} → {fmtTime(zoomSel.end, true)} · {zoomSel.depth.toFixed(1)}×</span>}
         <button className={'btn small ghost icon' + (snap ? ' on' : '')} onClick={() => setSnap?.(!snap)} data-tip={L('Snap / magnet · N', 'স্ন্যাপ / ম্যাগনেট · N')} aria-pressed={!!snap} data-act="snap"><Icon n="magnet" s={14} /></button>
@@ -279,6 +280,11 @@ function TimelineImpl({ edit, durationMs, sel, onSelect, onSeek, onChange, playh
             {(edit.chapters ?? []).map((c) => { const o = srcToOut(edit.segments, c.at); if (o == null) return null; return (
               <div key={c.id} className={'chapter-flag' + (sel?.id === c.id ? ' sel' : '')} style={{ left: x(o) + 2 }} title={c.title} onPointerDown={(e) => { e.stopPropagation(); onSelect({ type: 'chapter', id: c.id }); onSeek(o); }}><Icon n="flag" s={11} />{c.title.slice(0, 18)}</div>
             ); })}
+            {(edit.mistakes ?? []).map((t2, i) => { const o = srcToOut(edit.segments, t2); if (o == null) return null; return (
+              <div key={'mistake' + i} className="tl-marker" style={{ left: x(o) - 6, color: '#e5484d', fontWeight: 800, fontSize: 12, textAlign: 'center', lineHeight: '16px' }}
+                title={L('Mistake / retake mark', 'ভুল / রিটেক চিহ্ন') + ' · ' + fmtTime(t2, true)}
+                onPointerDown={(e) => { e.stopPropagation(); onSeek(o); }}>✕</div>
+            ); })}
             {(edit.markers ?? []).map((m) => { const o = srcToOut(edit.segments, m.t); if (o == null) return null; return (
               <div key={m.id} data-st="marker" data-id={m.id} className={'tl-marker' + (sel?.id === m.id ? ' sel' : '') + (mset.has(m.id) ? ' msel' : '')} style={{ left: x(o) - 6, color: m.color }} title={m.label}
                 onPointerDown={(e) => { e.stopPropagation(); if (e.shiftKey && onMulti) onMulti({ type: 'marker', id: m.id }); else { onSelect({ type: 'marker', id: m.id }); onSeek(o); } }}><Icon n="marker" s={12} style={{ fill: 'currentColor' }} /></div>
@@ -290,9 +296,9 @@ function TimelineImpl({ edit, durationMs, sel, onSelect, onSeek, onChange, playh
               <div key={s.id} data-st="segment" data-id={s.id} className={'block clip' + (s.freeze ? ' freeze' : '') + (sel?.id === s.id ? ' sel' : '')}
                 style={{ left: x(starts[i]) + 1, width: Math.max(6, (segOutLen(s) / 1000) * pps - 2) }}
                 onPointerDown={(e) => { onSelect({ type: 'segment', id: s.id }); seekDrag(e); }}>
-                {!s.freeze && thumbUrl && <div className="strip" style={{ backgroundImage: `url("${thumbUrl}")` }} />}
+                {!s.freeze && !s.clip && thumbUrl && <div className="strip" style={{ backgroundImage: `url("${thumbUrl}")` }} />}
                 <div className="edge l" onPointerDown={segEdge(s.id, 'start')} />
-                <span className="nm"><Icon n={s.freeze ? 'snow' : 'film'} s={12} />{s.freeze ? t('freeze') : (screenName || t('clip'))} · {fmtTime(segOutLen(s), true)}</span>
+                <span className="nm"><Icon n={s.freeze ? 'snow' : 'film'} s={12} />{s.freeze ? t('freeze') : (s.clip ? (edit.clips?.find((c) => c.id === s.clip)?.name ?? t('clip')) : (screenName || t('clip')))} · {fmtTime(segOutLen(s), true)}</span>
                 {!s.freeze && s.speed !== 1 && <span className="spd">{s.speed}×</span>}
                 <div className="edge r" onPointerDown={segEdge(s.id, 'end')} />
               </div>

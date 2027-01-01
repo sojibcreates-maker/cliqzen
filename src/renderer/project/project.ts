@@ -41,12 +41,12 @@ function probeWithElement(absPath: string): Promise<{ durationMs: number; width:
 export async function loadProject(path: string): Promise<LoadedProject> {
   const file = JSON.parse(await api.readText(path)) as ProjectFile;
   if (file.app !== 'cliqzen') throw new Error('Not a Cliqzen project');
-  file.edit = upgradeEdit(file.edit);
   const dir = dirname(path);
   let telemetry: Telemetry | null = null;
   if (file.media.cursor) {
     try { telemetry = JSON.parse(await api.readText(resolveMedia(dir, file.media.cursor))); } catch { telemetry = null; }
   }
+  file.edit = upgradeEdit(file.edit, telemetry);
   await api.addRecent(path, file.name);
   return { path, dir, file, telemetry };
 }

@@ -3,16 +3,57 @@ import type { Caption, CaptionWord, Segment } from './types';
 import { removeSrcRanges, srcToOut, MIN_SEGMENT_MS } from './timeline';
 import { newId } from './zoom';
 
-export interface TWord extends CaptionWord { i: number; capId: string; sentenceEnd: boolean }
+export interface TWord extends CaptionWord {
+  i: number; capId: string; sentenceEnd: boolean;
+  /** Index of this word within its own caption's word list (for editCaptionWord). */
+  wi: number;
+}
 
 /** Flatten captions into an indexed word list (captions without word timing get synthesized timing). */
 export function transcriptWords(caps: Caption[] | undefined): TWord[] {
   const out: TWord[] = [];
   for (const c of caps ?? []) {
     const ws = c.words?.length ? c.words : synthWords(c);
-    ws.forEach((w, j) => out.push({ ...w, i: out.length, capId: c.id, sentenceEnd: /[.!?।]$/.test(w.text) || j === ws.length - 1 }));
+    ws.forEach((w, j) => out.push({ ...w, i: out.length, capId: c.id, wi: j, sentenceEnd: /[.!?।]$/.test(w.text) || j === ws.length - 1 }));
   }
   return out;
+}
+
+/** Join word texts back into a caption line (same rule as groupWords in captions.ts). */
+export function joinCaptionWords(ws: CaptionWord[]) {
+  return ws.map((w) => w.text).join(' ').replace(/\s+([,.!?;:।])/g, '$1').trim();
+}
+
+/**
+ * Replace one word's text inside a caption, keeping every timing untouched.
+ * - `newText` is trimmed and internal whitespace collapsed (so "going to" can replace "gonna").
+ * - Empty `newText` deletes the word but keeps the caption (undo restores it).
+ * - Sentence punctuation stored on the old word (e.g. "world.") is carried over when the
+ *   replacement has none, so fixing a typo never drops the full stop / দাঁড়ি.
+ * - Captions without word timing get their synthesized words materialised first, so the
+ *   edited word keeps the timing the transcript showed.
+ * - caption.text is rebuilt from the words; other captions keep their identity.
+ * - Unknown caption id / out-of-range index / unchanged text: returns `captions` as-is.
+ */
+export function editCaptionWord(captions: Caption[], captionId: string, wordIndex: number, newText: string): Caption[] {
+  const ci = captions.findIndex((c) => c.id === captionId);
+  if (ci < 0) return captions;
+  const cap = captions[ci];
+  const base = cap.words?.length ? cap.words : synthWords(cap);
+  if (wordIndex < 0 || wordIndex >= base.length) return captions;
+  const old = base[wordIndex];
+  let text = newText.replace(/\s+/g, ' ').trim();
+  if (text) {
+    const punct = old.text.match(/[,.!?;:।]+$/)?.[0];
+    if (punct && !/[,.!?;:।]$/.test(text)) text += punct;
+  }
+  if (text === old.text) return captions;
+  const words = text
+    ? base.map((w, j) => (j === wordIndex ? { ...w, text } : w))
+    : base.filter((_, j) => j !== wordIndex);
+  const next = captions.slice();
+  next[ci] = { ...cap, words, text: joinCaptionWords(words) };
+  return next;
 }
 
 /** Distribute a caption's duration over its words by character count (translated / hand-typed captions). */

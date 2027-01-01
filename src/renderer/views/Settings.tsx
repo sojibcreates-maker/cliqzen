@@ -34,7 +34,7 @@ export function SettingsView({ settings, update, onSettings, version }: { settin
   const applyHotkeys = async () => {
     await update({ hotkeys: hk });
     const ok = await api.applyHotkeys();
-    setHkMsg(ok.toggle && ok.mark ? '✓' : '⚠ Some hotkeys could not be registered (already used by another app?)');
+    setHkMsg(ok.toggle && ok.mark && ok.mistake !== false ? '✓' : '⚠ Some hotkeys could not be registered (already used by another app?)');
   };
   const rec = settings.recording;
   const setRec = (p: Partial<typeof rec>) => update({ recording: { ...rec, ...p } });
@@ -95,6 +95,7 @@ export function SettingsView({ settings, update, onSettings, version }: { settin
         <div className="kv"><span className="lbl">{t('startStop')}</span><input className="mono" style={{ fontFamily: 'var(--mono)' }} value={hk.toggle} onChange={(e) => setHk({ ...hk, toggle: e.target.value })} /></div>
         <div className="kv"><span className="lbl">{L('Pause / resume', 'বিরতি / চালু')}</span><input style={{ fontFamily: 'var(--mono)' }} value={hk.pause ?? 'CommandOrControl+Shift+P'} onChange={(e) => setHk({ ...hk, pause: e.target.value })} /></div>
         <div className="kv"><span className="lbl">{t('markZoom')}</span><input style={{ fontFamily: 'var(--mono)' }} value={hk.mark} onChange={(e) => setHk({ ...hk, mark: e.target.value })} /></div>
+        <div className="kv"><span className="lbl">{L('Mark mistake / retake', 'ভুল / রিটেক চিহ্নিত')}</span><input style={{ fontFamily: 'var(--mono)' }} value={hk.mistake ?? 'CommandOrControl+Shift+M'} onChange={(e) => setHk({ ...hk, mistake: e.target.value })} /></div>
         <div className="kv"><span className="lbl">{t('drawing')}</span><input style={{ fontFamily: 'var(--mono)' }} value={settings.drawHotkey} onChange={(e) => update({ drawHotkey: e.target.value })} /></div>
         <div className="kv"><span className="lbl">{L('Screenshot', 'স্ক্রিনশট')}</span><input style={{ fontFamily: 'var(--mono)' }} value={settings.screenshotHotkey ?? 'CommandOrControl+Shift+S'} onChange={(e) => update({ screenshotHotkey: e.target.value })} /></div>
         <div className="row"><button className="btn primary" onClick={applyHotkeys}><Icon n="check" s={14} />{t('apply')}</button><span className="muted">{hkMsg}</span><span className="grow" /><span className="muted" style={{ fontSize: 12 }}>Format: CommandOrControl+Shift+R, Alt+F9, …</span></div>

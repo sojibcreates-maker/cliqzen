@@ -24,6 +24,7 @@ const api = {
   recPause: () => invoke('rec:pause'),
   recResume: () => invoke('rec:resume'),
   recMark: () => invoke('rec:mark'),
+  recMistake: () => invoke('rec:mistake'),
   recStop: (cursorHidden: boolean) => invoke('rec:stop', cursorHidden),
   recAbort: () => invoke('rec:abort'),
   quitApp: () => invoke('app:quit'),

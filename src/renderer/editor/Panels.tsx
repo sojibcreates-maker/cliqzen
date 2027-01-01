@@ -2,13 +2,14 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { EditState, Telemetry, BrandSettings, OverlayClip } from '../../core/types';
 import { applyPreset, ZOOM_PRESETS, type ZoomPreset } from '../../core/zoom';
 import { autoZoomsFor } from '../../core/defaults';
-import { chaptersText, chaptersValidForYouTube } from '../../core/chapters';
+import { buildDescription, chaptersText, chaptersValidForYouTube, generateLocalChapters, suggestSummary, suggestTitle, type ChapterSuggestion } from '../../core/chapters';
 import { programDuration } from '../../core/program';
 import { api, fmtTime, onTask, BUILTIN_MUSIC, appFilePath, type AppSettings } from '../api';
 import { useT } from '../i18n';
+import { useL } from '../L';
 import { Icon } from '../icons';
 import { Switch } from '../views/Recorder';
-import { lastAsr, cutSilencesVad, generateCaptions, cutSilences, cutFillers, translateCaptions, captionsSrt, captionsVtt, makeVoiceover, programChapters, aiDescription, type Media } from './tools';
+import { lastAsr, cutSilencesVad, generateCaptions, cutSilences, cutFillers, translateCaptions, captionsSrt, captionsVtt, makeVoiceover, programChapters, aiChaptersTitle, type Media } from './tools';
 import type { Sel } from './Timeline';
 import { FontPicker, KineticSection, DubSection } from './Panels13';
 
@@ -274,16 +275,51 @@ export function BrandPanel(c: PanelCtx & { onSettings: (s: AppSettings) => void 
   </>;
 }
 
-// ---------------- chapters (14) ----------------
+// ---------------- chapters (14) + v1.6 generate chapters & title ----------------
 export function ChaptersPanel(c: PanelCtx) {
   const t = useT();
+  const L = useL();
   const { edit, onChange } = c;
   const chs = edit.chapters ?? [];
-  const [desc, setDesc] = useState<{ title: string; description: string; tags: string[] } | null>(null);
+  const [sug, setSug] = useState<(ChapterSuggestion & { source: 'local' | 'ai' }) | null>(null);
+  const [descOverride, setDescOverride] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const prog = programChapters(edit);
   const text = chaptersText(prog);
   const valid = chaptersValidForYouTube(prog.length && prog[0].at > 0 ? [{ at: 0 }, ...prog] : prog, programDuration(edit));
+  const hasKey = !!c.settings?.secretsSet?.openai;
+  // Suggested chapters are source ms; the description/preview use program time.
+  const sugProg = sug ? programChapters({ ...edit, chapters: sug.chapters.map((ch, i) => ({ id: 'sug' + i, at: ch.at, title: ch.title })) }) : [];
+  const description = descOverride ?? (sug ? buildDescription({ title: sug.title, summary: sug.summary, chapters: sugProg, tags: sug.tags }) : '');
+  const copy = (value: string) => { api.clipboard(value); c.toast(t('copy') + ' ✓'); };
+
+  const generate = async () => {
+    const caps = edit.captions ?? [];
+    const local: ChapterSuggestion = {
+      title: suggestTitle(caps, c.projectName),
+      summary: suggestSummary(caps),
+      chapters: generateLocalChapters(caps, c.durationMs),
+      tags: [],
+    };
+    setDescOverride(null);
+    setSug({ ...local, source: 'local' });
+    if (!caps.length) c.toast(L('No captions yet — generate captions first for chapters.', 'এখনো ক্যাপশন নেই — অধ্যায়ের জন্য আগে ক্যাপশন তৈরি করুন।'));
+    if (!hasKey || !caps.length) return;
+    setBusy(true);
+    try {
+      const ai = await aiChaptersTitle(edit, c.projectName, c.durationMs);
+      setSug({
+        title: ai.title || local.title,
+        summary: ai.summary || local.summary,
+        chapters: ai.chapters.length ? ai.chapters : local.chapters,
+        tags: ai.tags,
+        source: 'ai',
+      });
+    } catch {
+      c.toast(L('AI failed — using local chapters.', 'AI হয়নি — লোকাল অধ্যায় ব্যবহার হচ্ছে।'));
+    } finally { setBusy(false); }
+  };
+
   return <>
     <div className="lbl"><Icon n="flag" s={14} />{t('chapterList')}</div>
     <button className="btn small" onClick={() => onChange({ ...edit, chapters: [...chs, { id: 'chap_' + Date.now().toString(36), at: Math.round(c.curSrc()), title: `Chapter ${chs.length + 1}` }].sort((a, b) => a.at - b.at) })}>＋ {t('addChapterHere')} (M)</button>
@@ -296,24 +332,45 @@ export function ChaptersPanel(c: PanelCtx) {
     ))}
     {text && <>
       <textarea rows={Math.min(8, prog.length + 2)} readOnly value={text} />
-      {!valid && <div className="muted" style={{ fontSize: 11 }}>YouTube needs ≥ 3 chapters, each ≥ 10 s, starting at 00:00.</div>}
-      <button className="btn small" onClick={() => { api.clipboard(text); c.toast(t('copy') + ' ✓'); }}><Icon n="layers" s={14} />{t('copyChapters')}</button>
+      {!valid && <div className="muted" style={{ fontSize: 11 }}>{L('YouTube needs ≥ 3 chapters, each ≥ 10 s, starting at 00:00.', 'ইউটিউবের জন্য ≥ ৩টি অধ্যায় লাগবে, প্রতিটি ≥ ১০ সেকেন্ড, 00:00 থেকে শুরু।')}</div>}
+      <button className="btn small" onClick={() => copy(text)}><Icon n="layers" s={14} />{t('copyChapters')}</button>
     </>}
-    <div className="lbl"><Icon n="wand" s={14} />{t('aiDescribe')}</div>
-    <button className="btn small" disabled={!c.settings?.secretsSet?.openai || busy} title={c.settings?.secretsSet?.openai ? '' : 'Add an AI key in Settings (optional)'} onClick={async () => {
-      setBusy(true);
-      try {
-        const r = await aiDescription(edit, c.projectName);
-        setDesc(r);
-        if (r.chapters?.length && !chs.length) c.toast('AI suggested chapters are in the description.');
-      } catch (e: any) { c.toast(String(e?.message || e)); } finally { setBusy(false); }
-    }}>{busy ? '…' : <><Icon n="sparkles" s={14} />{t('aiDescribe')}</>}</button>
-    {!c.settings?.secretsSet?.openai && <div className="muted" style={{ fontSize: 11 }}>Without a key, the chapter list above is ready to paste.</div>}
-    {desc && <>
-      <input value={desc.title} onChange={(e) => setDesc({ ...desc, title: e.target.value })} />
-      <textarea rows={6} value={desc.description} onChange={(e) => setDesc({ ...desc, description: e.target.value })} />
-      <div className="muted" style={{ fontSize: 11 }}>{desc.tags.join(', ')}</div>
-      <button className="btn small" onClick={() => { api.clipboard(`${desc.title}\n\n${desc.description}\n\n${text}`); c.toast(t('copy') + ' ✓'); }}><Icon n="layers" s={14} />{t('copy')}</button>
+    <div className="lbl"><Icon n="wand" s={14} />{L('Chapters & title', 'অধ্যায় ও শিরোনাম')}</div>
+    <button className="btn primary" disabled={busy} onClick={generate}>
+      {busy ? '…' : <><Icon n="sparkles" s={14} />{L('Generate chapters & title', 'অধ্যায় ও শিরোনাম তৈরি করুন')}</>}
+    </button>
+    <div className="muted" style={{ fontSize: 11 }}>
+      {hasKey
+        ? L('Made from your captions; AI improves it with your key.', 'ক্যাপশন থেকে তৈরি; আপনার কী দিয়ে AI আরও ভালো করবে।')
+        : L('Works offline from your captions — no AI key needed.', 'ক্যাপশন থেকে অফলাইনে তৈরি — AI কী লাগবে না।')}
+    </div>
+    {sug && <>
+      <div className="row">
+        <span className="lbl grow">{L('Suggested title', 'প্রস্তাবিত শিরোনাম')}</span>
+        <span className={'chip sm' + (sug.source === 'ai' ? ' ok' : '')}>{sug.source === 'ai' ? 'AI' : L('local', 'লোকাল')}</span>
+      </div>
+      <input value={sug.title} onChange={(e) => setSug({ ...sug, title: e.target.value })} />
+      <span className="lbl">{L('Summary', 'সারসংক্ষেপ')}</span>
+      <textarea rows={3} value={sug.summary} onChange={(e) => setSug({ ...sug, summary: e.target.value })} />
+      {!!sugProg.length && <>
+        <span className="lbl">{L('Suggested chapters', 'প্রস্তাবিত অধ্যায়')} · {sugProg.length}</span>
+        <div className="caplist">
+          {sugProg.map((ch, i) => (
+            <div className="caprow" key={i}><span className="t">{fmtTime(ch.at)}</span><span className="grow">{ch.title}</span></div>
+          ))}
+        </div>
+        <button className="btn small" onClick={() => {
+          onChange({ ...edit, chapters: sug.chapters.map((ch, i) => ({ id: 'chap_' + Date.now().toString(36) + '_' + i, at: Math.round(ch.at), title: ch.title })) });
+          c.toast(L('Chapters applied.', 'অধ্যায় প্রয়োগ হয়েছে।'));
+        }}><Icon n="check" s={14} />{L('Apply chapters', 'অধ্যায় প্রয়োগ করুন')}{chs.length ? L(' (replaces markers)', ' (আগের মার্কার বদলাবে)') : ''}</button>
+      </>}
+      <span className="lbl">{t('description')}</span>
+      <textarea rows={7} value={description} onChange={(e) => setDescOverride(e.target.value)} />
+      {!!sug.tags.length && <div className="muted" style={{ fontSize: 11 }}>{sug.tags.map((tag) => '#' + tag).join(' ')}</div>}
+      <div className="row" style={{ flexWrap: 'wrap' }}>
+        <button className="btn small" disabled={!sug.title.trim()} onClick={() => copy(sug.title)}><Icon n="layers" s={14} />{L('Copy title', 'শিরোনাম কপি')}</button>
+        <button className="btn small" disabled={!description.trim()} onClick={() => copy(description)}><Icon n="layers" s={14} />{L('Copy description', 'বর্ণনা কপি')}</button>
+      </div>
     </>}
   </>;
 }

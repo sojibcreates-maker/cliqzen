@@ -5,7 +5,7 @@ export const api = window.cliqzen;
 
 export interface SourceInfo { id: string; name: string; kind: 'screen' | 'window'; displayId: string | null; size: { width: number; height: number } | null; thumbnail: string | null }
 export interface AppSettings {
-  saveFolder: string; hotkeys: { toggle: string; mark: string; pause?: string }; language: 'en' | 'bn'; theme: 'dark' | 'light'; countdown: number;
+  saveFolder: string; hotkeys: { toggle: string; mark: string; pause?: string; mistake?: string }; language: 'en' | 'bn'; theme: 'dark' | 'light'; countdown: number;
   recent: Array<{ path: string; name: string; updatedAt: string }>;
   secretsSet: Record<string, boolean>;
   ai: { baseUrl: string; model: string };

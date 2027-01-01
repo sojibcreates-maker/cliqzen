@@ -23,7 +23,7 @@ export function segmentOutStarts(segs: Segment[]): number[] {
   return out;
 }
 
-export interface SrcPos { src: number; index: number; speed: number; freeze?: boolean }
+export interface SrcPos { src: number; index: number; speed: number; freeze?: boolean; clip?: string }
 
 /** Map output time -> source time. Clamps to the ends. */
 export function outToSrc(segs: Segment[], tOut: number): SrcPos {
@@ -34,8 +34,8 @@ export function outToSrc(segs: Segment[], tOut: number): SrcPos {
     const len = segOutLen(s);
     if (tOut < acc + len || i === segs.length - 1) {
       const local = Math.max(0, Math.min(len, tOut - acc));
-      if (s.freeze) return { src: s.srcStart, index: i, speed: 0, freeze: true };
-      return { src: s.srcStart + local * s.speed, index: i, speed: s.speed };
+      if (s.freeze) return { src: s.srcStart, index: i, speed: 0, freeze: true, clip: s.clip };
+      return { src: s.srcStart + local * s.speed, index: i, speed: s.speed, clip: s.clip };
     }
     acc += len;
   }
@@ -43,20 +43,21 @@ export function outToSrc(segs: Segment[], tOut: number): SrcPos {
 }
 
 /** Map source time -> output time, or null when that source time was cut. */
-export function srcToOut(segs: Segment[], tSrc: number): number | null {
+export function srcToOut(segs: Segment[], tSrc: number, clip?: string): number | null {
   let acc = 0;
   for (const s of segs) {
-    if (!s.freeze && tSrc >= s.srcStart && tSrc <= s.srcEnd) return acc + (tSrc - s.srcStart) / s.speed;
+    if ((s.clip ?? undefined) === clip && !s.freeze && tSrc >= s.srcStart && tSrc <= s.srcEnd) return acc + (tSrc - s.srcStart) / s.speed;
     acc += segOutLen(s);
   }
   return null;
 }
 
 /** Output-timeline ranges covered by a source range (a range may be split by cuts). */
-export function srcRangeToOut(segs: Segment[], a: number, b: number, includeFreeze = true): Array<[number, number]> {
+export function srcRangeToOut(segs: Segment[], a: number, b: number, includeFreeze = true, clip?: string): Array<[number, number]> {
   const res: Array<[number, number]> = [];
   let acc = 0;
   for (const s of segs) {
+    if ((s.clip ?? undefined) !== clip) { acc += segOutLen(s); continue; }
     if (s.freeze) { if (includeFreeze && s.srcStart >= a && s.srcStart <= b) res.push([acc, acc + segOutLen(s)]); acc += segOutLen(s); continue; }
     const lo = Math.max(a, s.srcStart), hi = Math.min(b, s.srcEnd);
     if (hi > lo) res.push([acc + (lo - s.srcStart) / s.speed, acc + (hi - s.srcStart) / s.speed]);
@@ -161,10 +162,10 @@ export function resizeSegment(segs: Segment[], id: string, edge: 'start' | 'end'
     return out;
   }
   if (edge === 'start') {
-    const lo = i > 0 && !out[i - 1].freeze ? out[i - 1].srcEnd : (i > 1 ? out[i - 2].srcEnd : 0);
+    const lo = i > 0 && !out[i - 1].freeze && (out[i - 1].clip ?? undefined) === (s.clip ?? undefined) ? out[i - 1].srcEnd : 0;
     s.srcStart = Math.max(lo, Math.min(src, s.srcEnd - MIN_SEGMENT_MS));
   } else {
-    const hi = i < out.length - 1 && !out[i + 1].freeze ? out[i + 1].srcStart : (i < out.length - 2 ? out[i + 2].srcStart : durationMs);
+    const hi = i < out.length - 1 && !out[i + 1].freeze && (out[i + 1].clip ?? undefined) === (s.clip ?? undefined) ? out[i + 1].srcStart : durationMs;
     s.srcEnd = Math.min(hi, Math.max(src, s.srcStart + MIN_SEGMENT_MS));
   }
   return out;

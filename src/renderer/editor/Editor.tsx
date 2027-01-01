@@ -29,11 +29,13 @@ import type { ExportMedia } from '../export/exporter';
 import { testBridge } from '../selftest';
 import { applyCursorRanges, keyCombos, cursorPath } from '../../core/effects';
 import { layoutAt } from '../../core/camlayout';
+import { appendClip, clipById, editForClipFrame } from '../../core/clips';
+import { useL } from '../L';
 
 interface Props { project: LoadedProject; onProjectChange: (p: LoadedProject) => void; toast: (m: string) => void; tbLeft?: HTMLElement | null; tbRight?: HTMLElement | null; onHome?: () => void }
 
 export function Editor({ project, onProjectChange, toast, tbLeft, tbRight, onHome }: Props) {
-  const t = useT();
+  const t = useT(); const L = useL();
   const file = project.file;
   const tel = project.telemetry;
   const durationMs = file.durationMs;
@@ -222,6 +224,7 @@ export function Editor({ project, onProjectChange, toast, tbLeft, tbRight, onHom
     cam: camRef.current, mic: micRef.current, sys: sysRef.current, music: musicRef.current,
     voices: [...document.querySelectorAll<HTMLAudioElement>('audio[data-vo]')],
     ovs: [...document.querySelectorAll<HTMLVideoElement>('video[data-ov]')],
+    clips: [...document.querySelectorAll<HTMLVideoElement>('video[data-clip]')],
   });
   const syncEl = (el: HTMLMediaElement | null, targetSec: number | null, rate: number, play: boolean, vol = 1) => {
     if (!el || !el.src) return;
@@ -243,7 +246,7 @@ export function Editor({ project, onProjectChange, toast, tbLeft, tbRight, onHom
     const mainActive = pos.part === 'main' && !pos.freeze;
     if (pos.part === 'main') {
       src = pos.src;
-      if (v) {
+      if (v && !pos.clip) {
         if (mainActive) {
           v.playbackRate = pos.speed * rate;
           const drift = Math.abs(v.currentTime * 1000 - pos.src);
@@ -254,10 +257,16 @@ export function Editor({ project, onProjectChange, toast, tbLeft, tbRight, onHom
         } else { if (!v.paused) v.pause(); if (Math.abs(v.currentTime * 1000 - pos.src) > 5) v.currentTime = pos.src / 1000; }
       }
     } else if (v && !v.paused) v.pause();
+    const inClip = pos.part === 'main' && !!pos.clip;
+    if (inClip && v && !v.paused) v.pause(); // main screen pauses while an imported clip plays
+    for (const el of x.clips) {
+      const on = inClip && el.dataset.clip === (pos as any).clip;
+      syncEl(el, on ? src / 1000 : null, (mainActive ? pos.speed : 1) * rate, play && mainActive && on, clipById(e, el.dataset.clip)?.volume ?? 1);
+    }
     const replaced = (e.audio.replaceRanges ?? []).some((r) => src >= r.start && src <= r.end);
-    const audT = mainActive && !replaced ? src / 1000 : null;
+    const audT = mainActive && !inClip && !replaced ? src / 1000 : null;
     const sp = (mainActive ? pos.speed : 1) * rate;
-    syncEl(x.cam, pos.part === 'main' ? src / 1000 : null, sp, play && mainActive);
+    syncEl(x.cam, pos.part === 'main' && !inClip ? src / 1000 : null, sp, play && mainActive && !inClip);
     syncEl(x.mic, e.audio.micMuted ? null : audT, sp, play && mainActive, e.audio.micVolume);
     syncEl(x.sys, e.audio.systemMuted ? null : audT, sp, play && mainActive, e.audio.systemVolume);
     const m = e.music;
@@ -372,12 +381,15 @@ export function Editor({ project, onProjectChange, toast, tbLeft, tbRight, onHom
         if (clip.kind === 'image') { const img = ovImgRef.current.get(clip.path); if (img) ovFrames.push({ clip, source: img, w: img.width, h: img.height }); }
         else { const el = document.querySelector<HTMLVideoElement>(`video[data-ov="${clip.id}"]`); if (el && el.readyState >= 2) ovFrames.push({ clip, source: el, w: el.videoWidth, h: el.videoHeight }); }
       }
+      const clipEl = pos.part === 'main' && pos.clip ? document.querySelector<HTMLVideoElement>(`video[data-clip="${pos.clip}"]`) : null;
+      const clipDef = clipById(e, pos.part === 'main' ? pos.clip : undefined);
       lastRender.current = renderFrame({
-        ctx, width: c.width, height: c.height, edit: renderEdit,
-        videoW: v.videoWidth || file.videoSize.width, videoH: v.videoHeight || file.videoSize.height,
-        frame: v.readyState >= 2 ? v : null,
-        webcam: camSrc, webcamW: cam?.videoWidth ?? 0, webcamH: cam?.videoHeight ?? 0,
-        tSrc: src, track: trackRef.current, clicks: tel?.clicks ?? [], cursorMapped: !!tel?.cursorMapped,
+        ctx, width: c.width, height: c.height, edit: editForClipFrame(renderEdit, pos.part === 'main' ? pos.clip : undefined),
+        videoW: clipEl?.videoWidth || clipDef?.width || v.videoWidth || file.videoSize.width,
+        videoH: clipEl?.videoHeight || clipDef?.height || v.videoHeight || file.videoSize.height,
+        frame: clipEl ? (clipEl.readyState >= 2 ? clipEl : null) : (v.readyState >= 2 ? v : null),
+        webcam: pos.part === 'main' && pos.clip ? null : camSrc, webcamW: cam?.videoWidth ?? 0, webcamH: cam?.videoHeight ?? 0,
+        tSrc: src, track: pos.part === 'main' && pos.clip ? null : trackRef.current, clicks: pos.part === 'main' && pos.clip ? [] : (tel?.clicks ?? []), cursorMapped: !(pos.part === 'main' && pos.clip) && !!tel?.cursorMapped,
         bgImage: bgRef.current, bgImageSize: bgRef.current ? { w: bgRef.current.width, h: bgRef.current.height } : undefined,
         overlays: ovFrames, logo, logoSize, reframe: previewShorts, tMain: pos.local, keyCombos: combosRef.current,
         cursorSamples: tel?.samples, cursorImage: cursorImgRef.current, cursorTypes: (tel as any)?.cursorTypes,
@@ -421,6 +433,18 @@ export function Editor({ project, onProjectChange, toast, tbLeft, tbRight, onHom
     const clip: OverlayClip = { id: newId('ov'), kind, path, start: Math.round(at), end: Math.round(Math.min(outputDuration(editRef.current.segments), at + len)), offset: 0, mode: 'pip', x: 0.78, y: 0.26, w: 0.32, opacity: 1, radius: 16 };
     commit({ ...editRef.current, overlays: [...(editRef.current.overlays ?? []), clip] });
     selectItem({ type: 'overlay', id: clip.id });
+  };
+  const importClip = async () => {
+    const path = await api.openVideoDialog();
+    if (!path) return;
+    try {
+      const info = await probeVideo(path);
+      if (!info.durationMs) throw new Error('empty');
+      const name = path.replace(/^.*[\\/]/, '');
+      commit(appendClip(editRef.current, { path, name, durationMs: info.durationMs, width: info.width, height: info.height }));
+      toast(L(`Clip added at the end: ${name}`, `শেষে ক্লিপ যোগ হলো: ${name}`));
+      seekMain(outputDuration(editRef.current.segments) - info.durationMs);
+    } catch { toast(L('Could not read that video', 'ওই ভিডিওটা পড়া গেল না')); }
   };
   const rangeOfSel = (s: NonNullable<Sel>): { start: number; end: number } | null => {
     const e = editRef.current;
@@ -722,6 +746,7 @@ export function Editor({ project, onProjectChange, toast, tbLeft, tbRight, onHom
           {toolBtn('blur', t('addBlur'), () => addAnnotation('blur'))}
           {toolBtn('snow', t('freeze'), freeze, 'F')}
           {toolBtn('image', t('media'), addOverlay)}
+          {toolBtn('film', L('Add clip', 'ক্লিপ যোগ'), importClip, L('Append a video file after the recording', 'রেকর্ডিংয়ের পরে একটি ভিডিও ফাইল যোগ করুন'))}
           {toolBtn('flag', t('chapter'), addChapter, 'M')}
           <span className="sep" />
           {toolBtn('phone', edit.vertical?.enabled ? edit.vertical.aspect : 'TikTok 9:16', () => { if (!editRef.current.vertical?.enabled) commit(convertToVertical(editRef.current)); setPreviewShorts(false); setTab('vertical'); dirtyRef.current = true; }, 'Convert to TikTok / Reels / Shorts (9:16)', { sel: !!edit.vertical?.enabled })}
@@ -755,10 +780,11 @@ export function Editor({ project, onProjectChange, toast, tbLeft, tbRight, onHom
         {media.system && <audio ref={sysRef} crossOrigin="anonymous" src={mediaUrl(media.system)} preload="auto" />}
         {edit.music?.path && <audio ref={musicRef} crossOrigin="anonymous" src={mediaUrl(edit.music.path)} preload="auto" loop={edit.music.loop} />}
         {(edit.voiceovers ?? []).map((v) => <audio key={v.id} data-vo={v.id} crossOrigin="anonymous" src={mediaUrl(v.path)} preload="auto" />)}
+        {(edit.clips ?? []).map((c) => <video key={c.id} data-clip={c.id} crossOrigin="anonymous" src={mediaUrl(c.path)} playsInline preload="auto" style={{ display: 'none' }} />)}
         {(edit.overlays ?? []).filter((o) => o.kind === 'video').map((o) => <video key={o.id} data-ov={o.id} crossOrigin="anonymous" src={mediaUrl(o.path)} muted playsInline preload="auto" style={{ display: 'none' }} />)}
       </section>
       <Inspector tab={tab} setTab={setTab} edit={edit} onChange={commit} sel={sel} setSel={setSel} durationMs={durationMs} telemetry={tel}
-        hasWebcam={!!media.webcam} hasMic={!!media.mic} hasSystem={!!media.system} onSettings={setAppSettings} onAddOverlay={addOverlay}
+        hasWebcam={!!media.webcam} hasMic={!!media.mic} hasSystem={!!media.system} onSettings={setAppSettings} onAddOverlay={addOverlay} onImportClip={importClip}
         ctx={{ edit, onChange: commit, sel, setSel, select: selectItem, durationMs, telemetry: tel, projectDir: project.dir, projectName: file.name, media, settings: appSettings, toast, mainOut, curSrc, zoomSelAll, setZoomSelAll, seekSrc }} />
       <Timeline edit={edit} durationMs={durationMs} sel={sel} onSelect={selectItem} onSeek={seekMain} onChange={commit} playheadRef={playheadRef as any} pxPerSecRef={ppsRef as any}
         thumbUrl={mediaUrl(joinPath(project.dir, 'thumb.jpg')) + '?v=' + thumbVer} screenName={file.media.screen.replace(/^.*[\\/]/, '')} wave={wave} hasWebcam={!!media.webcam}

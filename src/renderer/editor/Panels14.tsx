@@ -301,7 +301,7 @@ export function TemplateBrowserPanel(c: PanelCtx) {
 }
 
 // ---------------- media bin ----------------
-export function MediaBinPanel(c: PanelCtx & { onAddOverlay?: () => void }) {
+export function MediaBinPanel(c: PanelCtx & { onAddOverlay?: () => void; onImportClip?: () => void }) {
   const L = useL();
   const { edit, media } = c;
   const rows: Array<{ icon: string; kind: string; path: string; meta?: string }> = [
@@ -309,6 +309,7 @@ export function MediaBinPanel(c: PanelCtx & { onAddOverlay?: () => void }) {
     ...(media.webcam ? [{ icon: 'webcam', kind: L('Webcam', 'ওয়েবক্যাম'), path: media.webcam }] : []),
     ...(media.mic ? [{ icon: 'mic', kind: L('Microphone', 'মাইক্রোফোন'), path: media.mic }] : []),
     ...(media.system ? [{ icon: 'vol', kind: L('System audio', 'সিস্টেম অডিও'), path: media.system }] : []),
+    ...(edit.clips ?? []).map((cl) => ({ icon: 'film', kind: L('Imported clip', 'আনা ক্লিপ'), path: cl.path, meta: fmtTime(cl.durationMs) })),
     ...(edit.overlays ?? []).map((o) => ({ icon: o.kind === 'image' ? 'image' : 'video', kind: L('Overlay', 'ওভারলে'), path: o.path, meta: fmtTime(o.end - o.start) })),
     ...(edit.voiceovers ?? []).map((v) => ({ icon: 'mic', kind: L('Voiceover', 'ভয়েসওভার'), path: v.path, meta: fmtTime(v.durationMs) })),
     ...(edit.music?.path ? [{ icon: 'music', kind: L('Music', 'মিউজিক'), path: edit.music.path }] : []),
@@ -319,6 +320,7 @@ export function MediaBinPanel(c: PanelCtx & { onAddOverlay?: () => void }) {
       <div key={i} className="mrow"><span className="ico28"><Icon n={r.icon} s={14} /></span><span className="grow"><b>{basename(r.path)}</b><em>{r.kind}{r.meta ? ' · ' + r.meta : ''}</em></span>
         <button className="btn small ghost icon" onClick={() => api.showItem(r.path)} data-tip={L('Show in folder', 'ফোল্ডারে দেখান')}><Icon n="folder" s={13} /></button></div>
     ))}</div>
+    {c.onImportClip && <button className="btn primary" onClick={c.onImportClip}><Icon n="film" s={14} />{L('Add video clip at the end', 'শেষে ভিডিও ক্লিপ যোগ করুন')}</button>}
     {c.onAddOverlay && <button className="btn" onClick={c.onAddOverlay}><Icon n="plus" s={14} />{L('Import image / video to the Media track', 'ছবি / ভিডিও মিডিয়া ট্র্যাকে আনুন')}</button>}
   </>;
 }

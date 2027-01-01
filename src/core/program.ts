@@ -8,7 +8,7 @@ export function programDuration(e: EditState) { return introMs(e) + outputDurati
 
 export type ProgramPos =
   | { part: 'intro' | 'outro'; local: number; progress: number }
-  | { part: 'main'; local: number; src: number; speed: number; freeze: boolean; index: number };
+  | { part: 'main'; local: number; src: number; speed: number; freeze: boolean; index: number; clip?: string };
 
 export function resolveProgram(e: EditState, t: number): ProgramPos {
   const ia = introMs(e), main = outputDuration(e.segments), oa = outroMs(e);
@@ -16,7 +16,7 @@ export function resolveProgram(e: EditState, t: number): ProgramPos {
   if (t >= ia + main && oa > 0) { const l = t - ia - main; return { part: 'outro', local: l, progress: oa ? Math.min(1, l / oa) : 1 }; }
   const local = Math.max(0, Math.min(main, t - ia));
   const p = outToSrc(e.segments, local);
-  return { part: 'main', local, src: p.src, speed: p.speed, freeze: !!p.freeze, index: p.index };
+  return { part: 'main', local, src: p.src, speed: p.speed, freeze: !!p.freeze, index: p.index, clip: p.clip };
 }
 
 /** Program frame plan for export at fps. */

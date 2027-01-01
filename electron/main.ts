@@ -114,7 +114,7 @@ function createHud() {
 }
 
 // v1.4 floating recorder bar: small, frameless, always on top, draggable, hidden from captures.
-const BAR_W = 548, BAR_H = 64;
+const BAR_W = 588, BAR_H = 64; // +40 for the v1.6 mistake button while recording
 function createBar(show = true) {
   if (barWin && !barWin.isDestroyed()) { if (show) barWin.showInactive(); return barWin; }
   const d = screen.getPrimaryDisplay().workArea;
@@ -244,6 +244,7 @@ function registerHotkeys() {
   try { ok.pause = globalShortcut.register(s.hotkeys.pause || 'CommandOrControl+Shift+P', () => sendMain('hotkey', 'pause')); } catch { ok.pause = false; }
   try { ok.draw = globalShortcut.register(s.drawHotkey || 'CommandOrControl+Shift+D', () => toggleDraw()); } catch { ok.draw = false; }
   try { ok.mark = globalShortcut.register(s.hotkeys.mark, () => { telemetry?.mark(); sendMain('hotkey', 'mark'); hudWin?.webContents.send('hud:flash', 'mark'); }); } catch { ok.mark = false; }
+  try { ok.mistake = globalShortcut.register(s.hotkeys.mistake || 'CommandOrControl+Shift+M', () => { if (telemetry?.mistake()) { barWin?.webContents.send('bar:flash', 'mistake'); hudWin?.webContents.send('hud:flash', 'mistake'); } }); } catch { ok.mistake = false; }
   try { ok.shot = globalShortcut.register(s.screenshotHotkey || 'CommandOrControl+Shift+S', () => sendMain('hotkey', 'shot')); } catch { ok.shot = false; }
   return ok;
 }
@@ -456,6 +457,7 @@ function setupIpc() {
   ipcMain.handle('rec:pause', () => { telemetry?.pause(); hudWin?.webContents.send('hud:state', { phase: 'paused' }); return true; });
   ipcMain.handle('rec:resume', () => { telemetry?.resume(); hudWin?.webContents.send('hud:state', { phase: 'recording' }); return true; });
   ipcMain.handle('rec:mark', () => { telemetry?.mark(); return true; });
+  ipcMain.handle('rec:mistake', () => telemetry?.mistake() ?? false);
   ipcMain.handle('rec:stop', async (_e, cursorHidden: boolean) => {
     isRecording = false; refreshTray();
     if (partialTimer) { clearInterval(partialTimer); partialTimer = null; }

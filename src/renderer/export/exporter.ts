@@ -17,6 +17,7 @@ import { api } from '../api';
 import { applyCursorRanges, keyCombos } from '../../core/effects';
 import { bitrateForTarget, correctedBitrate } from '../../core/exportPresets';
 import { programDuration } from '../../core/program';
+import { clipById, editForClipFrame } from '../../core/clips';
 
 export interface ExportMedia {
   screenPath: string;
@@ -114,7 +115,7 @@ async function runExportOnce(
     height = Math.round((ref.height / ref.width) * width / 2) * 2;
   }
   const plan = programFrames(edit, fps);
-  const mainTimes = plan.filter((p) => p.part === 'main').map((p) => (p as any).src as number);
+  const mainTimes = plan.filter((p) => p.part === 'main' && !p.clip).map((p) => (p as any).src as number); // main-recording frames only (webcam/cursor sync)
   const tel = media.telemetry;
   const track = tel && tel.cursorMapped ? buildSmoothTrack(applyCursorRanges(tel.samples, edit.cursorRanges), edit.cursor.smoothing) : null;
   const combos = keyCombos(tel?.keyEvents, edit.effects?.keys.onlyShortcuts);
@@ -124,7 +125,14 @@ async function runExportOnce(
   const canvas = new OffscreenCanvas(width, height);
   const ctx = canvas.getContext('2d', { alpha: false }) as OffscreenCanvasRenderingContext2D;
 
-  const screen = await openFrames(media.screenPath, mainTimes.length ? mainTimes : [0]);
+  const screen = await openFrames(media.screenPath, plan.filter((p) => p.part === 'main' && !p.clip).map((p) => (p as any).src as number).length ? plan.filter((p) => p.part === 'main' && !p.clip).map((p) => (p as any).src as number) : [0]);
+  // v1.6 imported clips: one frame provider per clip, fed only that clip's frame times (in plan order)
+  const clipProvs = new Map<string, FrameProvider>();
+  for (const c of edit.clips ?? []) {
+    const times = plan.filter((p) => p.part === 'main' && p.clip === c.id).map((p) => (p as any).src as number);
+    if (!times.length) continue;
+    try { clipProvs.set(c.id, await openFrames(c.path, times)); } catch (e) { console.warn('imported clip unavailable', c.path, e); }
+  }
   const cam = media.webcamPath && edit.webcam.show ? await openFrames(media.webcamPath, mainTimes.length ? mainTimes : [0]).catch(() => null) : null;
   const fx = cam && edit.camFx && edit.camFx.mode !== 'none' ? await new CamFxProcessor().init() : null;
 
@@ -140,7 +148,7 @@ async function runExportOnce(
       else ovs.push({ clip, active, prov: await openFrames(clip.path, times) });
     } catch (e) { console.warn('overlay unavailable', clip.path, e); }
   }
-  const cleanup = () => { screen.dispose(); cam?.dispose(); ovs.forEach((o) => o.prov?.dispose()); };
+  const cleanup = () => { screen.dispose(); cam?.dispose(); ovs.forEach((o) => o.prov?.dispose()); clipProvs.forEach((p) => p.dispose()); };
   const logoSize = media.logo ? { w: media.logo.width, h: media.logo.height } : undefined;
 
   const drawAt = async (i: number) => {
@@ -156,12 +164,14 @@ async function runExportOnce(
       renderTitleCard(ctx, width, height, edit, card, edit.brand!, p.progress, media.logo, logoSize);
       return;
     }
-    const frame = await screen.next();
-    let camFrame: CanvasImageSource | null = cam ? await cam.next() : null;
+    const clipDef = clipById(edit, p.clip);
+    const prov = p.clip ? clipProvs.get(p.clip) : screen;
+    const frame = prov ? await prov.next() : null;
+    let camFrame: CanvasImageSource | null = !p.clip && cam ? await cam.next() : null;
     if (camFrame && fx) camFrame = fx.process(camFrame, cam!.width, cam!.height, edit.camFx, (i * 1000) / fps);
     renderFrame({
-      ctx, width, height, edit,
-      videoW: media.videoW || screen.width, videoH: media.videoH || screen.height,
+      ctx, width, height, edit: editForClipFrame(edit, p.clip),
+      videoW: clipDef?.width || prov?.width || media.videoW || screen.width, videoH: clipDef?.height || prov?.height || media.videoH || screen.height,
       frame, webcam: camFrame, webcamW: cam?.width ?? 0, webcamH: cam?.height ?? 0,
       tSrc: p.src, track, clicks, cursorMapped: !!tel?.cursorMapped,
       bgImage: media.bgImage, bgImageSize: media.bgImage ? { w: media.bgImage.width, h: media.bgImage.height } : undefined,

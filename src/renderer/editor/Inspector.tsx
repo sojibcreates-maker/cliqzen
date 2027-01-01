@@ -32,6 +32,7 @@ interface Props {
   ctx: PanelCtx;
   onSettings: (s: AppSettings) => void;
   onAddOverlay?: () => void;
+  onImportClip?: () => void;
 }
 
 function Slider({ label, value, min, max, step, fmt, onChange }: { label: string; value: number; min: number; max: number; step: number; fmt?: (v: number) => string; onChange: (v: number) => void }) {
@@ -132,7 +133,7 @@ export function Inspector(p: Props) {
     templates: { title: L('Template library', 'টেমপ্লেট লাইব্রেরি'), icon: 'layers', kw: 'templates lower third callout title intro outro subscribe social progress transition', body: () => <TemplateBrowserPanel {...p.ctx} /> },
     audio: { title: t('audio'), icon: 'wave', kw: 'audio volume music ducking voiceover mute', body: () => <AudioPanel {...p.ctx} /> },
     chapters: { title: t('chapters'), icon: 'flag', kw: 'chapters youtube markers', body: () => <ChaptersPanel {...p.ctx} /> },
-    media: { title: L('Media bin', 'মিডিয়া বিন'), icon: 'folder', kw: 'media bin files import overlay', body: () => <MediaBinPanel {...p.ctx} onAddOverlay={p.onAddOverlay} /> },
+    media: { title: L('Media bin', 'মিডিয়া বিন'), icon: 'folder', kw: 'media bin files import overlay', body: () => <MediaBinPanel {...p.ctx} onAddOverlay={p.onAddOverlay} onImportClip={p.onImportClip} /> },
   };
   const ql = q.trim().toLowerCase();
   const shown: ITab[] = ql ? (Object.keys(SECTIONS) as ITab[]).filter((k) => (SECTIONS[k].title + ' ' + SECTIONS[k].kw + ' ' + k).toLowerCase().includes(ql)) : group.tabs;

@@ -1,7 +1,15 @@
-# Cliqzen 1.5.1 — engineering notes
+# Cliqzen 1.6.0 — engineering notes
 
 Windows 10/11 x64 screen recorder + auto-zoom demo editor. Written from scratch (Recordly was only read for
 product ideas; no code, assets, cursors, wallpapers or text copied). Owner: Bonna. UI English with a বাংলা toggle.
+
+## v1.6.0 (2027-01-01) — top-5 features (Bonna: "সেরা ৫টা feature বানাও")
+- **Chapters + title/summary**: Chapters panel "Generate chapters & title" works with no API key — local heuristic (`src/core/chapters.ts`: pause/sentence-boundary topic splits ~45–90 s, <10 s sections merged, Bangla-safe titles from first meaningful words, title/summary from first sentences) producing editable title, summary and a YouTube-ready description with program-time chapter list + Copy buttons; "Apply chapters" writes `edit.chapters`. With an AI key configured it asks the model first (tolerant JSON parse/clamp) and falls back to local on any failure.
+- **Mistake/retake marker**: global hotkey Ctrl+Shift+M (Settings-configurable) or the bar's ✕ button while recording marks `telemetry.mistakes` (bar/HUD flash "Mistake marked"); seeded into `edit.mistakes` on project open (only when absent, so cut marks stay cut). Red ✕ markers on the timeline; transcript panel "Cut marked mistakes (N)" removes each mark's range (previous caption pause if found, else mark−5 s, to mark+0.3 s; merged/clamped, `src/core/mistakes.ts`) in one click, undoable.
+- **Per-word caption editing**: transcript panel — select one word, "Edit word" button or E/F2, inline input (Enter save / Esc cancel). Timing kept, `caption.text` rebuilt, sentence punctuation (incl. দাঁড়ি) carried over, empty text deletes the word (undo restores). `src/core/transcript.ts` `editCaptionWord`.
+- **Pitch-preserving speed**: export audio uses WSOLA time-stretch (`src/core/wsola.ts`, Hann, mono-mix similarity search, same offsets per channel) for segments with speed ≠ 1 instead of playbackRate; source margin + trim at window edges, playbackRate fallback on failure, speed 1 path unchanged. Preview still uses playbackRate; voiceover rate unchanged.
+- **Multi-clip import**: "Add clip" (toolbar / Media bin) appends an external video after the main clip (`edit.clips`, `Segment.clip`; append-only sequence). Preview plays it with its own audio; export renders its frames + audio in sequence (own volume, WSOLA on speed), trim/split/speed/delete work per segment. Limits: imported footage gets look/background/brand/overlays but no zoom/cursor/captions/annotations/webcam (main-recording source-time items don't leak); chapters/captions/transcript stay main-clip based; clips are referenced by absolute path, not copied into the project folder.
+- Tests: 5 new v16 test files (chapters, mistakes, word edit, WSOLA pitch/length, clips).
 
 ## v1.5.1 (2027-01-01) — bar-only launch, bar redesign, bug fixes
 - Bonna tested v1.5.0 on his laptop: everything worked; bar+UI opening together and the bar design were disliked. Launch now shows only the floating bar (UI opens from bar/tray; closing UI hides to tray, Quit via tray; if tray creation fails the UI shows and closes normally). Bar redesigned "A": light minimal pill, indigo Record pill, borderless round icon buttons.

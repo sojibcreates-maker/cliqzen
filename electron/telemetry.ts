@@ -45,6 +45,7 @@ export class TelemetryRecorder {
   private samples: CursorSample[] = [];
   private clicks: ClickEvent[] = [];
   private markers: number[] = [];
+  private mistakes: number[] = [];
   private keys: number[] = [];
   private onKey = (e?: any) => {
     if (!this.running || this.pausedAt) return;
@@ -113,12 +114,21 @@ export class TelemetryRecorder {
   }
 
   mark() { if (this.running) this.markers.push(this.now()); }
+  /** v1.6 mistake / retake mark. While paused it lands on the pause point (now() is frozen),
+   *  so pausing right after a flub still marks the end of the bad take. */
+  mistake(): boolean {
+    if (!this.running) return false;
+    const t = this.now();
+    if (this.mistakes.length && t - this.mistakes[this.mistakes.length - 1] <= 250) return true; // hotkey bounce
+    this.mistakes.push(t);
+    return true;
+  }
   pause() { if (!this.pausedAt) this.pausedAt = Date.now(); }
   resume() { if (this.pausedAt) { this.pausedTotal += Date.now() - this.pausedAt; this.pausedAt = 0; } }
 
   /** Snapshot for crash recovery (written to disk periodically while recording). */
   partial(cursorHidden: boolean): Telemetry {
-    return { version: 1, bounds: this.bounds, samples: this.samples, clicks: this.clicks, markers: this.markers, keys: this.keys, keyEvents: this.keyEvents, windowRects: this.winRects, cursorHidden, cursorMapped: this.cursorMapped, durationMs: this.now() };
+    return { version: 1, bounds: this.bounds, samples: this.samples, clicks: this.clicks, markers: this.markers, mistakes: this.mistakes, keys: this.keys, keyEvents: this.keyEvents, windowRects: this.winRects, cursorHidden, cursorMapped: this.cursorMapped, durationMs: this.now() };
   }
 
   stop(cursorHidden: boolean): Telemetry {
@@ -129,7 +139,7 @@ export class TelemetryRecorder {
     if (h) { try { h.removeListener?.('mousedown', this.onDown); h.removeListener?.('keydown', this.onKey); h.stop(); } catch { /* ignore */ } }
     this.stopRect?.(); this.stopRect = null;
     return {
-      version: 1, bounds: this.bounds, samples: this.samples, clicks: this.clicks, markers: this.markers, keys: this.keys,
+      version: 1, bounds: this.bounds, samples: this.samples, clicks: this.clicks, markers: this.markers, mistakes: this.mistakes.length ? this.mistakes : undefined, keys: this.keys,
       keyEvents: this.keyEvents.length ? this.keyEvents : undefined, windowRects: this.winRects.length ? this.winRects : undefined,
       cursorHidden, cursorMapped: this.cursorMapped, durationMs,
     };

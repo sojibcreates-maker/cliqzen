@@ -5,7 +5,7 @@ import path from 'node:path';
 export interface RecentProject { path: string; name: string; updatedAt: string; thumb?: string }
 export interface Settings {
   saveFolder: string;
-  hotkeys: { toggle: string; mark: string; pause?: string };
+  hotkeys: { toggle: string; mark: string; pause?: string; mistake?: string };
   language: 'en' | 'bn';
   theme: 'dark' | 'light';
   countdown: number;
@@ -37,7 +37,7 @@ const file = () => path.join(app.getPath('userData'), 'settings.json');
 export function defaults(): Settings {
   return {
     saveFolder: path.join(app.getPath('documents'), 'Cliqzen'),
-    hotkeys: { toggle: 'CommandOrControl+Shift+R', mark: 'CommandOrControl+Alt+Z', pause: 'CommandOrControl+Shift+P' },
+    hotkeys: { toggle: 'CommandOrControl+Shift+R', mark: 'CommandOrControl+Alt+Z', pause: 'CommandOrControl+Shift+P', mistake: 'CommandOrControl+Shift+M' },
     language: 'en',
     theme: 'light',
     countdown: 3,

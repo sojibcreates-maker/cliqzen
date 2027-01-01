@@ -2,6 +2,7 @@ import type { EditState, Telemetry } from './types';
 import { initialSegments } from './timeline';
 import { autoZoom, typingZooms, mergeRegions, ZOOM_PRESETS, type ZoomPreset } from './zoom';
 import { sampleAt } from './cursor';
+import { normalizeMistakes } from './mistakes';
 
 export function autoZoomsFor(durationMs: number, tel: Telemetry | null | undefined, preset: ZoomPreset = 'normal', typing = true) {
   if (!tel || !tel.cursorMapped) return [];
@@ -48,6 +49,7 @@ export function defaultEdit(durationMs: number, tel?: Telemetry | null): EditSta
     voiceovers: [],
     camFx: defaultCamFx(),
     camLayouts: [], spotlights: [], cursorRanges: [], templates: [], transitions: [], redactions: [],
+    mistakes: normalizeMistakes(tel?.mistakes),
     effects: defaultEffects(),
   };
 }
@@ -74,7 +76,7 @@ export function defaultBrand(): import('./types').BrandSettings {
   };
 }
 /** Fill fields added in v1.1 / v1.3 into an older project's edit state. */
-export function upgradeEdit(e: EditState): EditState {
+export function upgradeEdit(e: EditState, tel?: Telemetry | null): EditState {
   return {
     ...e,
     audio: { micMuted: false, systemMuted: false, replaceRanges: [], ...e.audio },
@@ -84,6 +86,8 @@ export function upgradeEdit(e: EditState): EditState {
     voiceovers: e.voiceovers ?? [], camFx: { ...defaultCamFx(), ...(e.camFx ?? {}) },
     camLayouts: e.camLayouts ?? [], spotlights: e.spotlights ?? [], cursorRanges: e.cursorRanges ?? [], templates: e.templates ?? [],
     transitions: e.transitions ?? [], redactions: e.redactions ?? [],
+    // v1.6: seed from telemetry only when absent — an empty list means already cut/dismissed
+    mistakes: normalizeMistakes(e.mistakes === undefined ? tel?.mistakes : e.mistakes), clips: e.clips ?? [],
     effects: { ...defaultEffects(), ...(e.effects ?? {}), tilt: { ...defaultEffects().tilt, ...(e.effects?.tilt ?? {}) }, keys: { ...defaultEffects().keys, ...(e.effects?.keys ?? {}) } },
   };
 }

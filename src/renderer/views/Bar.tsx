@@ -15,6 +15,9 @@ export function FloatingBar() {
   const [lang, setLang] = useState<'en' | 'bn'>('en');
   const [level, setLevel] = useState(0);
   const [elapsed, setElapsed] = useState(0);
+  const [flash, setFlash] = useState(false);
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showFlash = () => { setFlash(true); if (flashTimer.current) clearTimeout(flashTimer.current); flashTimer.current = setTimeout(() => setFlash(false), 1200); };
   const acc = useRef(0), last = useRef(Date.now()), phase = useRef(st.phase);
   useEffect(() => { api.getSettings().then((s: any) => setLang(s.language)).catch(() => {}); }, []);
   useEffect(() => { const off = api.on('bar:state', (s: BarState) => { if (s.lang) setLang(s.lang); setSt((p) => ({ ...p, ...s })); if (s.mic != null) setMic(s.mic); if (s.cam != null) setCam(s.cam); }); return () => { off(); }; }, []);
@@ -34,12 +37,16 @@ export function FloatingBar() {
     return () => { dead = true; cancelAnimationFrame(raf); stream?.getTracks().forEach((t) => t.stop()); ctx?.close().catch(() => {}); };
   }, [mic, st.phase]);
   useEffect(() => { api.barResize(menu ? 236 : 64); }, [menu]);
+  useEffect(() => { const off = api.on('bar:flash', () => showFlash()); return () => { off(); }; }, []);
   const send = (cmd: string, extra: Record<string, unknown> = {}) => api.barCommand({ cmd, mic, cam, ...extra });
   const rec = st.phase === 'recording' || st.phase === 'paused';
   const start = (kind: 'screen' | 'window' | 'region') => { setMenu(false); send('record', { kind }); };
   const bars = Array.from({ length: 6 }, (_, i) => level * 6 > i);
   return (
-    <div className="fbar-wrap">
+    <div className="fbar-wrap" style={{ position: 'relative' }}>
+      {flash && <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', zIndex: 5 }}>
+        <span style={{ background: '#e5484d', color: '#fff', font: '700 12.5px var(--font)', padding: '6px 14px', borderRadius: 999, boxShadow: '0 6px 18px rgba(190,40,45,.35)' }}>✕ {L(lang, 'Mistake marked', 'ভুল চিহ্নিত')}</span>
+      </div>}
       <div className={'fbar' + (rec ? ' rec' : '')}>
         <span className="fgrip" title={L(lang, 'Drag', 'টেনে সরান')}><Icon n="grip" s={14} /></span>
         <img src="./logo.png" alt="" className="flogo" />
@@ -47,6 +54,7 @@ export function FloatingBar() {
           <span className={'fdot' + (st.phase === 'paused' ? ' paused' : '')} />
           <span className="ftime">{fmt(elapsed)}</span>
           <button className="fbtn" onClick={() => send(st.phase === 'paused' ? 'resume' : 'pause')} title="Ctrl+Shift+P"><Icon n={st.phase === 'paused' ? 'play' : 'pause'} s={14} />{st.phase === 'paused' ? L(lang, 'Resume', 'চালু') : L(lang, 'Pause', 'বিরতি')}</button>
+          <button className="fbtn icon" style={{ color: '#e5484d' }} onClick={async () => { if (await api.recMistake()) showFlash(); }} title={L(lang, 'Mark mistake / retake · Ctrl+Shift+M', 'ভুল / রিটেক চিহ্নিত · Ctrl+Shift+M')} aria-label={L(lang, 'Mark mistake', 'ভুল চিহ্নিত')}><Icon n="x" s={15} /></button>
           <button className="fbtn stop" onClick={() => send('stop')} title="Ctrl+Shift+R"><Icon n="stop" s={13} />{L(lang, 'Stop', 'থামান')}</button>
         </> : <>
           <div className="fsplit">

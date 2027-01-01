@@ -13,6 +13,8 @@ export interface Telemetry {
   clicks: ClickEvent[];
   /** Manual zoom marks (Ctrl+Alt+Z), times in ms. */
   markers: number[];
+  /** v1.6: mistake / retake marks (Ctrl+Shift+M), times in ms — cut in the editor. */
+  mistakes?: number[];
   /** Keydown times (ms) — only timing, never which key (privacy). Used for typing zoom. */
   keys?: number[];
   /** True when the OS cursor was successfully hidden from the capture. */
@@ -29,6 +31,8 @@ export interface KeyEvent { t: number; key: string; ctrl?: boolean; alt?: boolea
 
 export interface Segment {
   id: string; srcStart: number; srcEnd: number; speed: number;
+  /** v1.6: imported clip id (EditState.clips); undefined = the main recording. src times are in that clip. */
+  clip?: string;
   /** Freeze-frame: shows the frame at srcStart for holdMs (srcEnd === srcStart). */
   freeze?: boolean; holdMs?: number;
 }
@@ -189,10 +193,14 @@ export interface EditState {
   transitions?: Transition[];
   effects?: EffectSettings;
   redactions?: RedactionRegion[];
+  // v1.6 multi-clip import (append-only sequence after the main clip)
+  clips?: ImportedClip[];
   // v1.4
   vertical?: VerticalSettings;
   fx?: FxItem[];
   markers?: Marker[];
+  /** v1.6: mistake / retake marks (source ms), seeded from telemetry; cleared once cut. */
+  mistakes?: number[];
   tracks?: Partial<Record<TrackId, TrackState>>;
   styleId?: string;
 }
@@ -206,6 +214,13 @@ export interface Marker { id: string; t: number; label: string; color: string }
 export type TrackId = 'clip' | 'zoom' | 'note' | 'fx' | 'tpl' | 'cam' | 'media' | 'cap' | 'aud';
 export interface TrackState { locked?: boolean; hidden?: boolean; muted?: boolean }
 
+/** v1.6: an external video appended to the timeline as its own segment(s). */
+export interface ImportedClip {
+  id: string; path: string; name: string;
+  durationMs: number; width: number; height: number;
+  /** Playback volume of the clip's own audio, 0..2 (default 1). */
+  volume?: number;
+}
 export interface ProjectMedia {
   screen: string;
   webcam?: string;

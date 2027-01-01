@@ -2,9 +2,10 @@
 // kinetic captions + Google Fonts, AI dubbing, and selection panels for the new timeline items.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { CamLayout, CamLayoutBlock, CursorRange, CursorStyle, DeviceFrame, EditState, KineticStyle, SpotlightRegion, TemplateItem, Transition, TransitionKind } from '../../core/types';
-import { transcriptWords, isWordCut, cutWords, restoreSrcRange, sentenceOf, wordCutRanges } from '../../core/transcript';
+import { transcriptWords, isWordCut, cutWords, restoreSrcRange, sentenceOf, wordCutRanges, editCaptionWord } from '../../core/transcript';
 import { isFiller } from '../../core/captions';
-import { srcToOut, outputDuration, segmentOutStarts } from '../../core/timeline';
+import { srcToOut, outputDuration, segmentOutStarts, removeSrcRanges } from '../../core/timeline';
+import { mistakeCutRanges } from '../../core/mistakes';
 import { newId } from '../../core/zoom';
 import { TEMPLATES, TRANSITIONS, makeTemplateItem, templateById, type TemplateDef } from '../../core/templates';
 import { defaultEffects, defaultCamFx } from '../../core/defaults';
@@ -65,6 +66,19 @@ export function TranscriptPanel(c: PanelCtx & { seekSrc: (src: number) => void }
   };
   const fillers = words.map((w, i) => (isFiller(w.text) && !cut[i] ? i : -1)).filter((i) => i >= 0);
   const cutCount = cut.filter(Boolean).length;
+  // Per-word caption editing: one selected word -> inline input (timing kept, text rebuilt).
+  const [wordEdit, setWordEdit] = useState<{ capId: string; wi: number; value: string } | null>(null);
+  const single = selIdx.length === 1 ? words[selIdx[0]] : null;
+  const startWordEdit = () => { if (single) setWordEdit({ capId: single.capId, wi: single.wi, value: single.text }); };
+  const saveWordEdit = () => {
+    if (!wordEdit) return;
+    const removed = !wordEdit.value.trim();
+    onChange({ ...edit, captions: editCaptionWord(edit.captions ?? [], wordEdit.capId, wordEdit.wi, wordEdit.value) });
+    setWordEdit(null);
+    if (removed) setSel(new Set()); // indices shift after a deletion
+    boxRef.current?.focus();
+    c.toast(removed ? L('Word removed — Ctrl Z to undo', 'শব্দ মুছে গেল — আনডু করতে Ctrl Z') : L('Word updated', 'শব্দ বদলানো হলো'));
+  };
 
   // AI co-editor
   const [cmd, setCmd] = useState('');
@@ -84,7 +98,25 @@ export function TranscriptPanel(c: PanelCtx & { seekSrc: (src: number) => void }
     [L('60 s highlight', '৬০ সেকেন্ডের হাইলাইট'), 'make a 60 second highlight'],
     [L('Add chapters', 'অধ্যায় যোগ করো'), 'add chapters at topic changes'],
   ];
+  const mistakes = edit.mistakes ?? [];
+  const cutMistakes = () => {
+    const ranges = mistakeCutRanges(mistakes, edit.captions, c.durationMs);
+    const segments = removeSrcRanges(edit.segments, ranges);
+    if (!ranges.length || segments === edit.segments) { c.toast(L('Nothing to cut at those marks', 'ওই চিহ্নগুলোতে কাটার কিছু নেই')); return; }
+    onChange({ ...edit, segments, mistakes: [] });
+    const secs = (ranges.reduce((n, r) => n + r.end - r.start, 0) / 1000).toFixed(1);
+    c.toast(L(`Cut ${mistakes.length} marked mistake${mistakes.length > 1 ? 's' : ''} (−${secs} s) — Ctrl Z to undo`, `${mistakes.length}টি চিহ্নিত ভুল কাটা হলো (−${secs} সেকেন্ড) — আনডু করতে Ctrl Z`));
+  };
   return <>
+    {mistakes.length > 0 && <>
+      <Section icon="x" title={L('Marked mistakes', 'চিহ্নিত ভুল')} right={<span className="chip sm" style={{ color: '#e5484d' }}>✕ {mistakes.length}</span>} />
+      <div className="muted" style={{ fontSize: 11.5 }}>{L('Marked while recording (Ctrl+Shift+M). Cutting removes each bad take from the previous pause (or 5 s back without captions) to just after the mark — the retake stays.', 'রেকর্ডিংয়ের সময় চিহ্নিত (Ctrl+Shift+M)। কাটলে প্রতিটি খারাপ অংশ আগের বিরতি থেকে (ক্যাপশন না থাকলে ৫ সেকেন্ড পেছন থেকে) চিহ্নের ঠিক পর পর্যন্ত বাদ যাবে — রিটেক থাকবে।')}</div>
+      <div className="chiprow">{mistakes.map((m, i) => <button key={i} className="chip" style={{ color: '#e5484d' }} onClick={() => c.seekSrc(m)} title={L('Jump to mark', 'চিহ্নে যান')}>✕ {fmtTime(m, true)}</button>)}</div>
+      <div className="row" style={{ flexWrap: 'wrap' }}>
+        <button className="btn small danger" onClick={cutMistakes}><Icon n="scissors" s={14} />{L(`Cut marked mistakes (${mistakes.length})`, `চিহ্নিত ভুল কাটুন (${mistakes.length})`)}</button>
+        <button className="btn small ghost" onClick={() => onChange({ ...edit, mistakes: [] })}>{L('Dismiss marks', 'চিহ্ন মুছুন')}</button>
+      </div>
+    </>}
     <Section icon="type" title={L('Edit by text', 'লেখা দিয়ে এডিট')} right={words.length ? <span className="chip sm">{words.length} {L('words', 'শব্দ')} · {cutCount} {L('cut', 'কাটা')}</span> : null} />
     {!words.length ? <>
       <div className="note">{L('Generate captions to get a transcript. Then select words and press Delete to cut them from the video — like editing a document.', 'ট্রান্সক্রিপ্ট পেতে ক্যাপশন তৈরি করুন। তারপর শব্দ সিলেক্ট করে Delete চাপলেই ভিডিও থেকে কেটে যাবে — ডকুমেন্ট এডিটের মতো।')}</div>
@@ -98,13 +130,14 @@ export function TranscriptPanel(c: PanelCtx & { seekSrc: (src: number) => void }
     </> : <>
       <div className="transcript" ref={boxRef} tabIndex={0} onKeyDown={(e) => {
         if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); e.stopPropagation(); if (selCut) restore(); else del(); }
+        if ((e.key === 'F2' || (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'e')) && single) { e.preventDefault(); e.stopPropagation(); startWordEdit(); }
         if (e.key === 'Escape') { e.stopPropagation(); setSel(new Set()); }
         if (e.ctrlKey && e.key.toLowerCase() === 'a') { e.preventDefault(); e.stopPropagation(); setSel(range(0, words.length - 1)); }
       }}>
         {words.map((w, i) => (
           <span key={i} className={'w' + (cut[i] ? ' cut' : '') + (sel.has(i) ? ' sel' : '') + (i === now ? ' now' : '') + (isFiller(w.text) ? ' fill' : '')}
             onPointerDown={(e) => {
-              e.preventDefault(); boxRef.current?.focus();
+              e.preventDefault(); boxRef.current?.focus(); setWordEdit(null);
               if (e.shiftKey && anchor != null) setSel(range(anchor, i));
               else if (e.detail === 2) { const [a, b] = sentenceOf(words, i); setSel(range(a, b)); }
               else { setSel(new Set([i])); setAnchor(i); dragging.current = true; c.seekSrc(w.start); }
@@ -113,12 +146,26 @@ export function TranscriptPanel(c: PanelCtx & { seekSrc: (src: number) => void }
             title={fmtTime(w.start, true)}>{w.text}{w.sentenceEnd ? <br /> : ' '}</span>
         ))}
       </div>
+      {wordEdit && <div className="row">
+        <span className="lbl">{L('Edit word', 'শব্দ বদলান')}</span>
+        <input className="grow" autoFocus value={wordEdit.value} placeholder={L('New word (empty removes it)', 'নতুন শব্দ (খালি রাখলে মুছে যাবে)')}
+          onFocus={(e) => e.target.select()}
+          onChange={(e) => setWordEdit({ ...wordEdit, value: e.target.value })}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+            if (e.key === 'Enter') { e.preventDefault(); saveWordEdit(); }
+            if (e.key === 'Escape') { e.preventDefault(); setWordEdit(null); boxRef.current?.focus(); }
+          }} />
+        <button className="btn primary small" onClick={saveWordEdit}><Icon n="check" s={14} />{L('Save', 'সেভ')}</button>
+        <button className="btn small ghost" onClick={() => { setWordEdit(null); boxRef.current?.focus(); }}>{L('Cancel', 'বাতিল')}</button>
+      </div>}
       <div className="row" style={{ flexWrap: 'wrap' }}>
+        <button className="btn small" disabled={!single} onClick={startWordEdit}><Icon n="edit" s={14} />{L('Edit word', 'শব্দ বদলান')}</button>
         <button className="btn small" disabled={!selIdx.length || selCut} onClick={del}><Icon n="scissors" s={14} />{L('Cut selection', 'সিলেকশন কাটুন')}</button>
         <button className="btn small" disabled={!selIdx.some((i) => cut[i])} onClick={restore}><Icon n="undo" s={14} />{L('Restore', 'ফিরিয়ে আনুন')}</button>
         <button className="btn small" disabled={!fillers.length} onClick={() => setSel(new Set(fillers))}><Icon n="target" s={14} />{L('Select fillers', 'ফিলার সিলেক্ট')} ({fillers.length})</button>
       </div>
-      <div className="muted" style={{ fontSize: 11.5 }}>{L('Click a word to jump · drag or Shift-click to select · double-click = sentence · Delete cuts · Ctrl Z undo', 'শব্দে ক্লিক = সেখানে যান · টেনে বা Shift-ক্লিকে সিলেক্ট · ডাবল-ক্লিক = বাক্য · Delete = কাটুন · Ctrl Z = আনডু')}</div>
+      <div className="muted" style={{ fontSize: 11.5 }}>{L('Click a word to jump · drag or Shift-click to select · double-click = sentence · E edits one word · Delete cuts · Ctrl Z undo', 'শব্দে ক্লিক = সেখানে যান · টেনে বা Shift-ক্লিকে সিলেক্ট · ডাবল-ক্লিক = বাক্য · E = এক শব্দ বদলান · Delete = কাটুন · Ctrl Z = আনডু')}</div>
     </>}
 
     <Section icon="wand" title={L('AI co-editor', 'AI কো-এডিটর')} right={<span className={'chip sm ' + (hasKey ? 'ok' : '')}>{hasKey ? L('AI key ✓', 'AI কী ✓') : L('local mode', 'লোকাল মোড')}</span>} />
