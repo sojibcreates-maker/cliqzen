@@ -764,10 +764,37 @@ body.dark .block.fx14 { background: rgba(236,72,153,.16); border-color: rgba(236
 .durchip { position: absolute; right: 12px; bottom: 10px; z-index: 2; height: 20px; padding: 0 7px; border-radius: 6px; background: rgba(20,14,30,.72); color: #fff; font: 600 11px var(--mono); display: inline-flex; align-items: center; }
 .durchip.ar { right: auto; left: 12px; }
 /* floating recorder bar (own window) */
-.fbar-wrap { padding: 6px 8px; font-family: var(--font); }
-.fbar { height: 54px; border-radius: 16px; background: rgba(252,250,246,.97); border: 1px solid #e8dfcf; box-shadow: 0 8px 24px rgba(50,30,5,.22); display: flex; align-items: center; gap: 6px; padding: 0 8px 0 4px; color: #1c1a3d; -webkit-app-region: drag; }
+.fbar-wrap { padding: 5px 7px; font-family: var(--font); }
+.fbar { height: 52px; border-radius: 999px; background: rgba(255,253,248,.98); border: 1px solid #eadfce; box-shadow: 0 10px 28px rgba(90,60,10,.16); display: flex; align-items: center; gap: 7px; padding: 0 10px 0 6px; color: #2b2118; -webkit-app-region: drag; }
 body.dark .fbar { background: rgba(38,33,28,.97); border-color: #463d33; color: #f6efe4; }
 .fbar button, .fmenu button { -webkit-app-region: no-drag; }
+.fgrip { color: #c3b8a4; display: grid; place-items: center; width: 14px; cursor: grab; }
+.flogo { width: 24px; height: 24px; border-radius: 7px; }
+.fbtn { height: 34px; display: inline-flex; align-items: center; gap: 6px; padding: 0 13px; border-radius: 999px; border: 0; background: transparent; color: #2b2118; font: 650 12.5px var(--font); cursor: pointer; }
+.fbtn:hover { background: #f7efe0; }
+.fbtn.icon { width: 34px; padding: 0; justify-content: center; color: #8a7f6d; border-radius: 50%; }
+.fbtn.icon.on { color: #4f46e5; background: #eeebff; }
+.fbtn.stop { background: #e5484d; color: #fff; }
+.fbtn.stop:hover { background: #d93a3f; }
+.fsplit { display: flex; }
+.fbtn.recbtn { background: #4f46e5; color: #fff; border-radius: 999px 0 0 999px; padding-right: 10px; }
+.fbtn.recbtn:hover { background: #4338ca; }
+.fbtn.recbtn .fdot { background: #fff; box-shadow: none; }
+.fbtn.recbtn.caret { border-radius: 0 999px 999px 0; padding: 0 8px 0 4px; border-left: 1px solid rgba(255,255,255,.25); }
+.fdot { width: 10px; height: 10px; border-radius: 5px; background: #e5484d; display: inline-block; }
+.fbar.rec .fdot { animation: fpulse 1.2s infinite; }
+.fdot.paused { background: #f59e0b; animation: none !important; }
+.ftime { font: 600 13.5px var(--mono); min-width: 50px; color: #6f6350; }
+.ftime.muted { color: #b3a78f; }
+.fcount { font: 800 24px var(--font); min-width: 140px; text-align: center; color: #ff8a1f; }
+.fsep { width: 1px; height: 22px; background: #eadfce; margin: 0 1px; }
+.flevel { display: flex; align-items: flex-end; gap: 2px; height: 18px; width: 22px; }
+.flevel i { width: 2px; border-radius: 1px; background: #e3d8c3; display: block; }
+.flevel i.on { background: #16a36a; }
+.fmenu { margin: 6px 0 0 30px; width: 250px; background: rgba(255,253,248,.99); border: 1px solid #eadfce; border-radius: 16px; box-shadow: 0 12px 30px rgba(90,60,10,.18); padding: 5px; display: flex; flex-direction: column; }
+.fmenu button { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border: 0; border-radius: 11px; background: transparent; cursor: pointer; color: #2b2118; text-align: left; font-family: var(--font); }
+.fmenu button:hover { background: #f7efe0; }
+.fmenu button { -webkit-app-region: no-drag; }
 .fgrip { color: #a59c8c; display: grid; place-items: center; width: 16px; cursor: grab; }
 .flogo { width: 26px; height: 26px; border-radius: 8px; }
 .fbtn { height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 11px; border: 1px solid #e8dfcf; background: #fff; color: #1c1a3d; font: 650 12.5px var(--font); cursor: pointer; }

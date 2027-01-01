@@ -42,11 +42,11 @@ async function sha256(file: string): Promise<string> {
 export async function downloadAndInstall(onProgress: (label: string, pct: number) => void): Promise<{ version: string }> {
   if (process.platform !== 'win32') throw new Error('In-built update is Windows-only; download the new version from GitHub Releases.');
   if (downloading) throw new Error('An update download is already running.');
-  const info = cached?.updateAvailable ? cached : await checkForUpdate();
-  if (!info.updateAvailable) throw new Error(`Cliqzen ${info.current} is already the latest version.`);
-  if (!info.installer) throw new Error(`Release ${info.latest} has no Cliqzen-Setup-${info.latest}.exe asset yet.`);
-  downloading = true;
+  downloading = true; // claim before any await so a second click cannot slip through
   try {
+    const info = cached?.updateAvailable ? cached : await checkForUpdate();
+    if (!info.updateAvailable) throw new Error(`Cliqzen ${info.current} is already the latest version.`);
+    if (!info.installer) throw new Error(`Release ${info.latest} has no Cliqzen-Setup-${info.latest}.exe asset yet.`);
     const dest = path.join(app.getPath('temp'), 'Cliqzen-update', info.installer.name);
     onProgress(`Downloading Cliqzen ${info.latest}`, 0);
     await download(info.installer.url, dest, (done, total) => {
@@ -67,6 +67,12 @@ export async function downloadAndInstall(onProgress: (label: string, pct: number
     }
     onProgress('Starting installer', 100);
     const child = spawn(dest, ['/S'], { detached: true, stdio: 'ignore' });
+    // Only report success once the installer process actually started; on spawn
+    // error the caller must not quit (nothing would replace/relaunch the app).
+    await new Promise<void>((resolve, reject) => {
+      child.once('error', reject);
+      child.once('spawn', () => resolve());
+    });
     child.unref();
     return { version: info.latest };
   } finally {

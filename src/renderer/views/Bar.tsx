@@ -20,9 +20,9 @@ export function FloatingBar() {
   useEffect(() => { const off = api.on('bar:state', (s: BarState) => { if (s.lang) setLang(s.lang); setSt((p) => ({ ...p, ...s })); if (s.mic != null) setMic(s.mic); if (s.cam != null) setCam(s.cam); }); return () => { off(); }; }, []);
   useEffect(() => { phase.current = st.phase; if (st.phase === 'countdown' || st.phase === 'idle') { acc.current = 0; setElapsed(0); } }, [st.phase]);
   useEffect(() => { const id = setInterval(() => { const now = Date.now(); if (phase.current === 'recording') acc.current += now - last.current; last.current = now; setElapsed(acc.current); }, 200); return () => clearInterval(id); }, []);
-  // live mic level (only while the mic is on)
+  // live mic level (only while recording/paused — never hold the mic open while idle)
   useEffect(() => {
-    if (!mic) { setLevel(0); return; }
+    if (!mic || (st.phase !== 'recording' && st.phase !== 'paused')) { setLevel(0); return; }
     let stream: MediaStream | null = null, raf = 0, ctx: AudioContext | null = null, dead = false;
     navigator.mediaDevices?.getUserMedia({ audio: true }).then((s) => {
       if (dead) { s.getTracks().forEach((t) => t.stop()); return; }
@@ -32,8 +32,8 @@ export function FloatingBar() {
       tick();
     }).catch(() => {});
     return () => { dead = true; cancelAnimationFrame(raf); stream?.getTracks().forEach((t) => t.stop()); ctx?.close().catch(() => {}); };
-  }, [mic]);
-  useEffect(() => { api.barResize(menu ? 240 : 68); }, [menu]);
+  }, [mic, st.phase]);
+  useEffect(() => { api.barResize(menu ? 236 : 64); }, [menu]);
   const send = (cmd: string, extra: Record<string, unknown> = {}) => api.barCommand({ cmd, mic, cam, ...extra });
   const rec = st.phase === 'recording' || st.phase === 'paused';
   const start = (kind: 'screen' | 'window' | 'region') => { setMenu(false); send('record', { kind }); };

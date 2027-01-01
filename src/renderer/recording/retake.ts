@@ -22,6 +22,7 @@ export async function concatStream(paths: string[], durationsMs: number[], outDi
     const mp4 = codec === 'avc' || codec === 'aac';
     const name = `${baseName}.${mp4 ? 'mp4' : 'webm'}`;
     const { writable, close } = await createWriteStream(joinPath(outDir, name));
+    try {
     const output = new Output({ format: mp4 ? new Mp4OutputFormat({ fastStart: false }) : new WebMOutputFormat(), target: new StreamTarget(writable, { chunked: true }) });
     const src: any = kind === 'video' ? new EncodedVideoPacketSource(codec as any) : new EncodedAudioPacketSource(codec as any);
     if (kind === 'video') output.addVideoTrack(src); else output.addAudioTrack(src);
@@ -43,8 +44,8 @@ export async function concatStream(paths: string[], durationsMs: number[], outDi
       offset += durationsMs[i] / 1000;
     }
     await output.finalize();
-    await close();
     return name;
+    } finally { await close().catch(() => {}); }
   } finally { inputs.forEach((i) => i.dispose?.()); }
 }
 

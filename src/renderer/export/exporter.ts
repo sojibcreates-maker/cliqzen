@@ -195,6 +195,8 @@ async function runExportOnce(
     const codecs = await pickCodecs(width, height, fps, opts.forceWebm, opts.hardware);
     const finalPath = codecs.container === 'webm' ? outPath.replace(/\.mp4$/i, '.webm') : outPath;
     const { writable, close } = await createWriteStream(finalPath);
+    let mixer: ProgramMixer | null = null;
+    try {
     const output = new Output({
       format: codecs.container === 'mp4' ? new Mp4OutputFormat({ fastStart: false }) : new WebMOutputFormat(),
       target: new StreamTarget(writable, { chunked: true }),
@@ -203,7 +205,6 @@ async function runExportOnce(
     const vsrc = new CanvasSource(canvas, { codec: codecs.video, bitrate: opts.videoBitrate ?? quality, keyFrameInterval: 2, latencyMode: 'quality', ...(opts.videoBitrate ? { bitrateMode: 'constant' } : {}), ...((codecs as any).hw ? { hardwareAcceleration: 'prefer-hardware' } : {}) } as any);
     output.addVideoTrack(vsrc, { frameRate: fps });
 
-    let mixer: ProgramMixer | null = null;
     let asrc: AudioBufferSource | null = null;
     if (codecs.audio) {
       onProgress({ phase: 'audio', done: 0, total: 1 });
@@ -231,14 +232,16 @@ async function runExportOnce(
       if (i % 3 === 0) onProgress({ phase: 'frames', done: i + 1, total: times.length });
     }
     await pumpAudio(Infinity);
-    mixer?.close();
     onProgress({ phase: 'finalizing', done: 1, total: 1 });
     await output.finalize();
-    await close();
     return {
       path: finalPath, container: codecs.container, videoCodec: codecs.video + ((codecs as any).hw ? ' (hw)' : ''), audioCodec: asrc ? codecs.audio : null,
       frames: times.length, ms: performance.now() - t0, frameSource: screen.kind,
     };
+    } finally {
+      mixer?.close();
+      await close().catch(() => {}); // fd in main must not leak on error/cancel
+    }
   } finally {
     cleanup();
   }

@@ -51,6 +51,7 @@ export function Editor({ project, onProjectChange, toast, tbLeft, tbRight, onHom
   const [tab, setTab] = useState<ITab>('look');
   const [playing, setPlaying] = useState(false);
   const [saved, setSaved] = useState(true);
+  const editGen = useRef(0); // bumped on every edit so a slow save cannot mark newer edits as saved
   const [showExport, setShowExport] = useState(false);
   const [box, setBox] = useState({ w: 640, h: 360 });
   const [overlayTick, setOverlayTick] = useState(0);
@@ -100,12 +101,13 @@ export function Editor({ project, onProjectChange, toast, tbLeft, tbRight, onHom
 
   // ---------- edits / history ----------
   const commit = useCallback((next: EditState, key?: string) => {
+    editGen.current++;
     hist.current.push(next, key);
     editRef.current = next; // visible to rapid follow-up actions before React re-renders
     setEdit(next); setSaved(false); dirtyRef.current = true;
   }, []);
-  const undo = () => { const s = hist.current.undo(); editRef.current = s; setEdit(s); setSaved(false); dirtyRef.current = true; force((x) => x + 1); };
-  const redo = () => { const s = hist.current.redo(); editRef.current = s; setEdit(s); setSaved(false); dirtyRef.current = true; force((x) => x + 1); };
+  const undo = () => { editGen.current++; const s = hist.current.undo(); editRef.current = s; setEdit(s); setSaved(false); dirtyRef.current = true; force((x) => x + 1); };
+  const redo = () => { editGen.current++; const s = hist.current.redo(); editRef.current = s; setEdit(s); setSaved(false); dirtyRef.current = true; force((x) => x + 1); };
   const writeThumb = useCallback(async () => {
     const c = canvasRef.current; if (!c) return;
     try {
@@ -117,14 +119,22 @@ export function Editor({ project, onProjectChange, toast, tbLeft, tbRight, onHom
   }, [project.dir]);
   const save = useCallback(async () => {
     writeThumb();
+    const gen = editGen.current;
     const lp = await saveProject(project, editRef.current);
-    onProjectChange(lp); setSaved(true);
+    onProjectChange(lp);
+    if (editGen.current === gen) setSaved(true); // else a newer edit is pending; autosave reschedules it
   }, [project, onProjectChange]);
 
   // autosave (debounced)
   useEffect(() => {
     if (saved) return;
-    const id = setTimeout(() => { writeThumb(); saveProject(project, editRef.current).then(() => setSaved(true)).catch(() => {}); }, 1500);
+    const id = setTimeout(() => {
+      writeThumb();
+      const gen = editGen.current;
+      saveProject(project, editRef.current)
+        .then(() => { if (editGen.current === gen) setSaved(true); }) // changed during save: stay dirty, the edit's own timer saves again
+        .catch(() => {});
+    }, 1500);
     return () => clearTimeout(id);
   }, [edit, saved, project, writeThumb]);
 

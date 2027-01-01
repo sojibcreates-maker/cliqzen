@@ -40,6 +40,7 @@ if (!SELFTEST && !app.requestSingleInstanceLock()) app.quit();
 let mainWin: BrowserWindow | null = null;
 let hudWin: BrowserWindow | null = null;
 let tray: Tray | null = null;
+let trayOk = false; // bar-only launch is only safe if the tray can bring the UI back
 let telemetry: TelemetryRecorder | null = null;
 let pendingCapture: { sourceId: string; systemAudio: boolean } | null = null;
 let recording: { folder: string; streams: Map<string, fs.WriteStream> } | null = null;
@@ -87,9 +88,10 @@ function createMainWindow() {
     },
   });
   mainWin.setMenuBarVisibility(false);
-  mainWin.once('ready-to-show', () => { if (!SELFTEST && (wa.width < 1400 || wa.height < 900)) mainWin?.maximize(); mainWin?.show(); });
+  mainWin.once('ready-to-show', () => { if (!SELFTEST && (wa.width < 1400 || wa.height < 900)) mainWin?.maximize(); if (SELFTEST || getSettings().floatingBar === false || !trayOk) mainWin?.show(); }); // v1.5.1: bar-only launch, UI opens from the bar/tray
   if (isDev && process.env.VITE_URL) mainWin.loadURL(process.env.VITE_URL);
   else mainWin.loadFile(RENDERER);
+  mainWin.on('close', (e) => { if (!SELFTEST && (isRecording || recording)) { e.preventDefault(); void confirmQuitWhileRecording(); } else if (!SELFTEST && !quitting && trayOk && getSettings().floatingBar !== false) { e.preventDefault(); mainWin?.hide(); } });
   mainWin.on('closed', () => { mainWin = null; hudWin?.destroy(); hudWin = null; barWin?.destroy(); barWin = null; });
 }
 
@@ -112,7 +114,7 @@ function createHud() {
 }
 
 // v1.4 floating recorder bar: small, frameless, always on top, draggable, hidden from captures.
-const BAR_W = 620, BAR_H = 68;
+const BAR_W = 548, BAR_H = 64;
 function createBar(show = true) {
   if (barWin && !barWin.isDestroyed()) { if (show) barWin.showInactive(); return barWin; }
   const d = screen.getPrimaryDisplay().workArea;
@@ -188,6 +190,29 @@ function showCamPreview(deviceId: string, displayId: string) {
   camWin.on('closed', () => { camWin = null; });
 }
 
+let quitConfirmed = false;
+let quitDialogOpen = false;
+/** Never silently quit mid-recording: ask, and let the renderer stop + finalize first. */
+async function confirmQuitWhileRecording() {
+  if (quitDialogOpen) return;
+  quitDialogOpen = true;
+  try {
+    const canStop = !!mainWin && !mainWin.isDestroyed();
+    const parent = mainWin && !mainWin.isDestroyed() && mainWin.isVisible() ? mainWin : undefined;
+    const opts: Electron.MessageBoxOptions = {
+      type: 'warning',
+      buttons: canStop ? ['Cancel', 'Stop recording & quit'] : ['Cancel', 'Quit anyway'],
+      defaultId: 0, cancelId: 0,
+      message: 'A recording is in progress',
+      detail: canStop ? 'Quitting now would lose this take. Stop the recording and finish it first?' : 'Quitting now will lose this take.',
+    };
+    const r = parent ? await dialog.showMessageBox(parent, opts) : await dialog.showMessageBox(opts);
+    if (r.response !== 1) return;
+    if (canStop) sendMain('app:stop-and-quit'); // renderer stops/finalizes, then calls app:quit
+    else { quitConfirmed = true; app.quit(); }
+  } finally { quitDialogOpen = false; }
+}
+
 function createTray() {
   try {
     const img = nativeImage.createFromPath(ICON_PNG).resize({ width: 16, height: 16 });
@@ -204,7 +229,8 @@ function createTray() {
     rebuild();
     tray.on('click', () => { mainWin?.show(); mainWin?.focus(); });
     (tray as any)._rebuild = rebuild;
-  } catch (e) { console.warn('[cliqzen] tray failed', e); }
+    trayOk = true;
+  } catch (e) { trayOk = false; console.warn('[cliqzen] tray failed', e); }
 }
 const refreshTray = () => (tray as any)?._rebuild?.();
 
@@ -294,11 +320,19 @@ function setupIpc() {
   });
   ipcMain.handle('hotkeys:apply', () => registerHotkeys());
   ipcMain.handle('update:check', () => checkForUpdate());
+  let updateInstalling = false;
   ipcMain.handle('update:install', async (e) => {
-    const r = await downloadAndInstall(progressTo(e, 'update'));
-    setTimeout(() => app.quit(), 600); // installer replaces files, then relaunches Cliqzen
-    return r;
+    if (updateInstalling) throw new Error('An update install is already running.');
+    if (isRecording || recording) throw new Error('Stop the recording before updating Cliqzen.');
+    updateInstalling = true;
+    try {
+      const r = await downloadAndInstall(progressTo(e, 'update'));
+      quitConfirmed = true;
+      setTimeout(() => app.quit(), 600); // installer replaces files, then relaunches Cliqzen
+      return r;
+    } finally { updateInstalling = false; }
   });
+  ipcMain.handle('app:quit', () => { quitConfirmed = true; app.quit(); return true; });
   ipcMain.handle('update:openRelease', () => openReleasePage());
   ipcMain.handle('secrets:set', (_e, name: string, value: string) => { setSecret(name, value); return publicSettings(); });
   ipcMain.handle('displays:list', () => screen.getAllDisplays().map((d, i) => ({ id: String(d.id), label: `Display ${i + 1} · ${d.size.width}×${d.size.height}${d.id === screen.getPrimaryDisplay().id ? ' (primary)' : ''}` })));
@@ -382,6 +416,7 @@ function setupIpc() {
   ipcMain.handle('capture:select', (_e, sel: { sourceId: string; systemAudio: boolean }) => { pendingCapture = sel; return true; });
 
   ipcMain.handle('rec:begin', async (_e, opts: { sourceId: string; kind: 'screen' | 'window'; displayId: string | null; folder?: string }) => {
+    if (recording || isRecording) throw new Error('A recording is already in progress.');
     const s = getSettings();
     const folder = opts.folder || path.join(s.saveFolder, `Recording ${stamp()}`);
     await fs.promises.mkdir(folder, { recursive: true });
@@ -437,6 +472,23 @@ function setupIpc() {
     hudWin?.hide();
     return { folder, telemetry: tel, files: [...streams.keys()] };
   });
+  // Cancelled countdown / failed start: drop the lock, partial chunks and the empty folder.
+  ipcMain.handle('rec:abort', async () => {
+    isRecording = false; refreshTray();
+    if (partialTimer) { clearInterval(partialTimer); partialTimer = null; }
+    toggleDraw(false); camWin?.destroy(); camWin = null;
+    telemetry = null;
+    if (!recording) return true;
+    const { folder, streams } = recording;
+    recording = null;
+    await Promise.all([...streams.values()].map((ws) => new Promise<void>((res) => ws.end(() => res()))));
+    for (const name of streams.keys()) await fs.promises.rm(path.join(folder, name), { force: true }).catch(() => {});
+    await fs.promises.rm(path.join(folder, 'recording.lock'), { force: true }).catch(() => {});
+    await fs.promises.rm(path.join(folder, 'cursor.partial.json'), { force: true }).catch(() => {});
+    await fs.promises.rmdir(folder).catch(() => {}); // only if now empty; never delete a folder with other files
+    hudWin?.hide();
+    return true;
+  });
 
   // HUD <-> main window
   ipcMain.handle('hud:show', (_e, state: unknown) => { if (barVisible()) { barWin!.webContents.send('bar:state', state); return true; } const h = createHud(); const send = () => { h.showInactive(); h.webContents.send('hud:state', state); }; if (h.webContents.isLoading()) h.webContents.once('did-finish-load', send); else send(); return true; });
@@ -483,7 +535,7 @@ function setupIpc() {
     while (off < buf.length) off += fs.writeSync(fd, buf, off, buf.length - off, position + off);
     return true;
   });
-  ipcMain.handle('out:close', (_e, id: number) => { const fd = exportsOpen.get(id); if (fd != null) fs.closeSync(fd); exportsOpen.delete(id); return true; });
+  ipcMain.handle('out:close', (_e, id: number) => { const fd = exportsOpen.get(id); exportsOpen.delete(id); if (fd != null) fs.closeSync(fd); return true; });
 
   const recentMeta = new Map<string, { mtime: number; aspect?: string; durationMs?: number }>();
   ipcMain.handle('project:recent', () => getSettings().recent.filter((r) => fs.existsSync(r.path)).map((r) => {
@@ -673,9 +725,10 @@ app.whenReady().then(() => {
   registerMediaProtocol();
   setupCapture();
   setupIpc();
+  if (!SELFTEST) createTray();
   createMainWindow();
   setTinyRes(RES);
-  if (!SELFTEST) { createTray(); registerHotkeys(); if (getSettings().floatingBar !== false) createBar(true); }
+  if (!SELFTEST) { registerHotkeys(); if (getSettings().floatingBar !== false) createBar(true); }
   // v1.5 in-built updater: quiet check shortly after launch; renderer shows a banner only if newer.
   if (!SELFTEST && getSettings().autoUpdate !== false) {
     setTimeout(() => {
@@ -686,5 +739,10 @@ app.whenReady().then(() => {
   }
 });
 
+let quitting = false;
+app.on('before-quit', (e) => {
+  if (!SELFTEST && !quitConfirmed && (isRecording || recording)) { e.preventDefault(); void confirmQuitWhileRecording(); return; }
+  quitting = true;
+});
 app.on('will-quit', () => { globalShortcut.unregisterAll(); tinyShutdown(); });
 app.on('window-all-closed', () => app.quit());

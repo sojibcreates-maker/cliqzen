@@ -109,11 +109,12 @@ export function App() {
     const session = new RecordingSession({ source: c.source as SourceInfo, micId: c.micId, systemAudio: c.systemAudio, webcamId: c.webcamId, lowCpu: r?.lowCpu, noiseSuppression: r?.noiseSuppression, echoCancellation: r?.echoCancellation, rnnoise: r?.rnnoise, folder: takeFolder });
     sessionRef.current = session;
     try {
+      countdownCancel.current = false;
       setBusy(t('preparing'));
       await session.prepare();
+      if (countdownCancel.current) throw new Error('__cancel'); // stop pressed while preparing
       setBusy(null);
       await api.winHide();
-      countdownCancel.current = false;
       const n = settings?.countdown ?? 3;
       for (let i = n; i >= 1; i--) {
         await api.hudShow({ phase: 'countdown', n: i, lang });
@@ -129,10 +130,14 @@ export function App() {
     } catch (e: any) {
       session.release();
       sessionRef.current = null;
+      regionRef.current = null;
       setBusy(null);
       await api.hudHide();
+      // Drop the lock/empty folder main created for this take (only if rec:begin ran for it).
+      if (session.folder) await api.recAbort().catch(() => {});
+      if (e?.message === '__cancel') return; // countdown cancelled: stay hidden, no toast, back to idle
       await api.winShow();
-      if (e?.message !== '__cancel') { showToast('Recording failed: ' + (e?.message || e)); api.selftestLog('recording failed: ' + (e?.name || '') + ' ' + (e?.message || e)); }
+      showToast('Recording failed: ' + (e?.message || e)); api.selftestLog('recording failed: ' + (e?.name || '') + ' ' + (e?.message || e));
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recCfg, settings, lang]);
@@ -140,6 +145,7 @@ export function App() {
   const stopRecording = useCallback(async () => {
     const session = sessionRef.current;
     if (!session || session.state === 'stopped') return;
+    if (session.state === 'idle' || session.state === 'ready') { countdownCancel.current = true; return; } // stop during countdown = clean cancel
     if (stopTimer.current) { clearTimeout(stopTimer.current); stopTimer.current = null; }
     await api.hudHide();
     api.camPreviewHide();
@@ -152,6 +158,7 @@ export function App() {
       const files = await finalizeFiles(res.folder, res.files);
       const cl = clipRef.current;
       if (cl.on) {
+        regionRef.current = null;
         // clip mode: keep the take, stay in the recorder
         const screen = files.find((f) => f.startsWith('screen.'));
         const durationMs = screen ? await takeDuration(joinPath(res.folder, screen)).catch(() => res.telemetry?.durationMs ?? 0) : 0;
@@ -174,6 +181,7 @@ export function App() {
       api.winShow();
     } catch (e: any) {
       sessionRef.current = null;
+      regionRef.current = null;
       showToast('Could not finish recording: ' + (e?.message || e));
     } finally { setBusy(null); }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -240,11 +248,20 @@ export function App() {
 
   useEffect(() => {
     const off1 = api.on('hotkey', (k: string) => {
-      if (k === 'toggle') { if (sessionRef.current && sessionRef.current.state !== 'ready') stopRef.current(); else startRef.current(); }
+      if (k === 'toggle') { if (sessionRef.current) stopRef.current(); else startRef.current(); } // stop during countdown cancels it
       if (k === 'shot') { setView('shot'); setShotReq((x) => x + 1); }
       if (k === 'pause') { const s = sessionRef.current; if (s && s.state === 'recording') { s.pause(); api.hudShow({ phase: 'paused' }); } else if (s && s.state === 'paused') { s.resume(); api.hudShow({ phase: 'recording' }); } }
     });
     const off3 = api.on('bar:command', (c: any) => barRef.current(c));
+    const off4 = api.on('app:stop-and-quit', async () => {
+      const s = sessionRef.current;
+      if (s && (s.state === 'recording' || s.state === 'paused')) await stopRef.current();
+      else if (s) { // countdown/prepare: cancel and wait for the abort cleanup to finish
+        countdownCancel.current = true;
+        for (let i = 0; i < 50 && sessionRef.current; i++) await new Promise((r) => setTimeout(r, 100));
+      }
+      await api.quitApp();
+    });
     const off2 = api.on('hud:command', (cmd: string) => {
       const s = sessionRef.current;
       if (cmd === 'cancel') countdownCancel.current = true;
@@ -254,7 +271,7 @@ export function App() {
       if (cmd === 'resume') s.resume();
       if (cmd === 'mark') api.recMark();
     });
-    return () => { off1(); off2(); off3(); };
+    return () => { off1(); off2(); off3(); off4(); };
   }, []);
 
   // v1.4 floating bar commands (record / pause / stop / webcam / mic / open)
@@ -282,7 +299,7 @@ export function App() {
       if (c.kind === 'region') { const r: any = await api.regionRecPick(); if (!r) return; regionRef.current = { x: r.x, y: r.y, w: r.w, h: r.h }; displayId = r.displayId; }
       const srcs: SourceInfo[] = await api.listSources();
       const src = srcs.find((x) => x.kind === 'screen' && (!displayId || x.displayId === displayId)) ?? srcs.find((x) => x.kind === 'screen');
-      if (!src) { showToast('No screen to record'); return; }
+      if (!src) { regionRef.current = null; showToast('No screen to record'); return; }
       const cfg = { ...recCfg, source: src, micId, webcamId };
       setRecCfg(cfg); startRef.current(cfg);
     }

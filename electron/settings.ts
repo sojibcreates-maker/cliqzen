@@ -61,6 +61,14 @@ export function defaults(): Settings {
 }
 
 let cache: Settings | null = null;
+
+/** Atomic write: temp file + rename, so a crash mid-write cannot corrupt settings.json. */
+function writeSettings(s: Settings) {
+  fs.mkdirSync(path.dirname(file()), { recursive: true });
+  const tmp = `${file()}.tmp-${process.pid}`;
+  fs.writeFileSync(tmp, JSON.stringify(s, null, 2));
+  fs.renameSync(tmp, file());
+}
 export function getSettings(): Settings {
   if (cache) return cache;
   try {
@@ -71,16 +79,19 @@ export function getSettings(): Settings {
     // v1.2 Warm Studio: the light theme is the new default; move older installs over once (they can switch back in Settings).
     if (!raw.uiVersion || raw.uiVersion < 2) {
       cache!.theme = 'light'; cache!.uiVersion = 2;
-      try { fs.writeFileSync(file(), JSON.stringify(cache, null, 2)); } catch { /* read-only */ }
+      try { writeSettings(cache); } catch { /* read-only */ }
     }
-  } catch { cache = defaults(); }
+  } catch {
+    // Keep a corrupt settings file for recovery instead of silently overwriting it.
+    try { if (fs.existsSync(file())) fs.renameSync(file(), `${file()}.bak-${Date.now()}`); } catch { /* ignore */ }
+    cache = defaults();
+  }
   return cache!;
 }
 
 export function setSettings(patch: Partial<Settings>): Settings {
   cache = { ...getSettings(), ...patch };
-  fs.mkdirSync(path.dirname(file()), { recursive: true });
-  fs.writeFileSync(file(), JSON.stringify(cache, null, 2));
+  writeSettings(cache);
   return cache;
 }
 

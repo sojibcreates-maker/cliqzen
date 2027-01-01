@@ -1,7 +1,11 @@
-# Cliqzen 1.5.0 — engineering notes
+# Cliqzen 1.5.1 — engineering notes
 
 Windows 10/11 x64 screen recorder + auto-zoom demo editor. Written from scratch (Recordly was only read for
 product ideas; no code, assets, cursors, wallpapers or text copied). Owner: Bonna. UI English with a বাংলা toggle.
+
+## v1.5.1 (2027-01-01) — bar-only launch, bar redesign, bug fixes
+- Bonna tested v1.5.0 on his laptop: everything worked; bar+UI opening together and the bar design were disliked. Launch now shows only the floating bar (UI opens from bar/tray; closing UI hides to tray, Quit via tray; if tray creation fails the UI shows and closes normally). Bar redesigned "A": light minimal pill, indigo Record pill, borderless round icon buttons.
+- Audit fixes: quit-during-recording guard dialog; stop during countdown cancels cleanly; rec:abort cleanup (no fake crash recovery, regionRef cleared); autosave generation race; remux .bak swap; export/remux fd close in finally; bar mic meter only while recording; updater awaits installer spawn (no quit on failure, double-install guard); settings atomic write + corrupt backup; rec:begin rejects while recording.
 
 ## v1.5.0 (2027-01-01) — in-built updater + MIT license
 - Updater: `src/core/update.ts` (pure: version compare, GitHub latest-release parsing, installer-asset pick — only `Cliqzen-Setup-<version>.exe` from this repo's Releases) + `electron/update.ts` (api.github.com latest release → download to temp → size + SHA-256 digest check when GitHub reports one → spawn installer `/S` → app quits; NSIS `.onInstSuccess` relaunches Cliqzen after a silent install). Launch check after 8 s when `settings.autoUpdate` (default on); banner in App, manual check/update/release-notes in Settings → About. Nothing downloads without pressing Update. Portable-zip users get the installer, which installs per-user and keeps userData/projects.
